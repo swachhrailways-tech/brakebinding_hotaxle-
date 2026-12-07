@@ -7,6 +7,11 @@ import {
   HotAxleHistoryMeta,
   HotAxleStatus,
 } from "@/types/hotAxle";
+import {
+  getSupabaseClient,
+  isSupabaseConfigured,
+  TELEMETRY_TABLE,
+} from "./supabaseClient";
 
 export const AXLE_META: Array<{
   index: number;
@@ -48,38 +53,89 @@ export function deriveBatteryInfo(pctInput: number): {
 }
 
 export function getHotAxleApiUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_HOT_AXLE_API_URL ||
-    process.env.NEXT_PUBLIC_API_BASE_URL ||
-    ""
-  ).replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
 }
 
 export function isHotAxleApiConfigured(): boolean {
-  return Boolean(getHotAxleApiUrl());
+  return isSupabaseConfigured();
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const baseUrl = getHotAxleApiUrl();
-  if (!baseUrl) {
-    throw new Error(
-      "AWS Lambda API URL is not configured yet. Set NEXT_PUBLIC_HOT_AXLE_API_URL to connect live data."
-    );
-  }
+type TelemetryRow = Record<string, unknown>;
 
-  const res = await fetch(`${baseUrl}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers as Record<string, string>),
-    },
+function mapRowToHotAxleCoach(row: TelemetryRow): HotAxleCoach {
+  const axles: AxleReading[] = AXLE_META.map(({ index, field, label }) => {
+    const temp = clampTemp(row[field] as number | null | undefined);
+    return {
+      axleNumber: index,
+      field,
+      label,
+      temp,
+      status: classifyTemp(temp),
+    };
   });
 
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(json.message || `Request failed (${res.status})`);
-  }
-  return json as T;
+  const maxTemp = axles.reduce((max, a) => Math.max(max, a.temp), 0);
+  const axlesIssue = axles.filter((a) => a.status !== "Good").length;
+  const rawStatus = String(row.status || "");
+  const alertStatus: HotAxleStatus =
+    rawStatus === "Critical" || rawStatus === "Warning" || rawStatus === "Good"
+      ? rawStatus
+      : classifyTemp(maxTemp);
+
+  const battery = deriveBatteryInfo(100);
+
+  return {
+    id: row.id as number | string,
+    device_id: String(row.device_id || "RAIL-MONITOR-001"),
+    coach_number: String(row.coach_id || "COACH-01"),
+    tech_coach_no: "TEST-001",
+    technical_id: "TEST-001",
+    coach_type: "LHB",
+    owning_rly: "WR",
+    train_no: "TEST-TRAIN-01",
+    division: "TEST",
+    a11_temp: axles[0].temp,
+    a12_temp: axles[1].temp,
+    a21_temp: axles[2].temp,
+    a22_temp: axles[3].temp,
+    a31_temp: axles[4].temp,
+    a32_temp: axles[5].temp,
+    a41_temp: axles[6].temp,
+    a42_temp: axles[7].temp,
+    ...battery,
+    signal_strength: 100,
+    alert_status: alertStatus,
+    maxTemp,
+    axlesIssue,
+    axles,
+    timestamp: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapRowToAlert(row: TelemetryRow): HotAxleAlert {
+  const coach = mapRowToHotAxleCoach(row);
+  const hottest = coach.axles.reduce(
+    (best, cur) => (cur.temp > best.temp ? cur : best),
+    coach.axles[0]
+  );
+  const severity: "Warning" | "Critical" =
+    coach.alert_status === "Critical" ? "Critical" : "Warning";
+
+  return {
+    id: row.id as number | string,
+    device_id: coach.device_id,
+    coach_number: coach.coach_number,
+    train_no: coach.train_no,
+    axle_label: hottest.label,
+    max_temp: hottest.temp,
+    severity,
+    title: `${severity} Hot Axle on ${coach.coach_number} (${hottest.label})`,
+    message: `Axle ${hottest.label} reached ${hottest.temp.toFixed(1)}°C`,
+    acknowledged: Boolean(row.acknowledged),
+    acknowledged_by: null,
+    acknowledged_at: null,
+    created_at: coach.timestamp,
+  };
 }
 
 export async function fetchDashboardStatus(params?: {
@@ -89,21 +145,66 @@ export async function fetchDashboardStatus(params?: {
   owningRly?: string;
   coachNumber?: string;
 }): Promise<{ data: HotAxleCoach[] }> {
-  const qs = new URLSearchParams();
-  if (params?.trainNo) qs.set("trainNo", params.trainNo);
-  if (params?.deviceId) qs.set("deviceId", params.deviceId);
-  if (params?.coachType) qs.set("coachType", params.coachType);
-  if (params?.owningRly) qs.set("owningRly", params.owningRly);
-  if (params?.coachNumber) qs.set("coachNumber", params.coachNumber);
+  const supabase = getSupabaseClient();
+  let query = supabase
+    .from(TELEMETRY_TABLE)
+    .select("*")
+    .eq("topic_type", "hot_axle")
+    .order("created_at", { ascending: false })
+    .limit(50);
 
-  const res = await apiFetch<{ success: boolean; data: HotAxleCoach[] }>(
-    `/api/hot-axle/dashboard-status${qs.toString() ? `?${qs.toString()}` : ""}`
-  );
-  return { data: res.data || [] };
+  if (params?.deviceId) {
+    query = query.eq("device_id", params.deviceId);
+  }
+  if (params?.coachNumber) {
+    query = query.eq("coach_id", params.coachNumber);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const latestByDevice = new Map<string, HotAxleCoach>();
+  for (const row of (data || []) as TelemetryRow[]) {
+    const devId = String(row.device_id || "");
+    if (!devId || latestByDevice.has(devId)) continue;
+    latestByDevice.set(devId, mapRowToHotAxleCoach(row));
+  }
+
+  return { data: Array.from(latestByDevice.values()) };
 }
 
 export async function fetchFilters(): Promise<HotAxleFilterOptions> {
-  return apiFetch<HotAxleFilterOptions>("/api/hot-axle/filters");
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase
+    .from(TELEMETRY_TABLE)
+    .select("device_id, coach_id")
+    .eq("topic_type", "hot_axle")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const deviceIds = new Set<string>();
+  const coachNumbers = new Set<string>();
+  for (const row of data || []) {
+    if (row.device_id) deviceIds.add(String(row.device_id));
+    if (row.coach_id) coachNumbers.add(String(row.coach_id));
+  }
+
+  if (deviceIds.size === 0) deviceIds.add("RAIL-MONITOR-001");
+  if (coachNumbers.size === 0) coachNumbers.add("COACH-01");
+
+  return {
+    deviceIds: Array.from(deviceIds),
+    coachTypes: ["LHB"],
+    owningRlys: ["WR"],
+    trainNos: ["TEST-TRAIN-01"],
+    coachNumbers: Array.from(coachNumbers),
+  };
 }
 
 export async function fetchHistory(params: {
@@ -114,32 +215,75 @@ export async function fetchHistory(params: {
   page?: number;
   limit?: number;
 }): Promise<{ data: HotAxleCoach[]; meta: HotAxleHistoryMeta }> {
-  const qs = new URLSearchParams();
-  qs.set("deviceId", params.deviceId);
-  if (params.axleNumber) qs.set("axleNumber", String(params.axleNumber));
-  if (params.startDate) qs.set("startDate", params.startDate);
-  if (params.endDate) qs.set("endDate", params.endDate);
-  if (params.page) qs.set("page", String(params.page));
-  if (params.limit) qs.set("limit", String(params.limit));
+  const supabase = getSupabaseClient();
+  const page = Math.max(1, params.page || 1);
+  const limit = Math.max(1, params.limit || 20);
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
 
-  return apiFetch<{
-    success: boolean;
-    data: HotAxleCoach[];
-    meta: HotAxleHistoryMeta;
-  }>(`/api/hot-axle/history?${qs.toString()}`);
+  let query = supabase
+    .from(TELEMETRY_TABLE)
+    .select("*", { count: "exact" })
+    .eq("topic_type", "hot_axle")
+    .eq("device_id", params.deviceId)
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  if (params.startDate) {
+    query = query.gte("created_at", params.startDate);
+  }
+  if (params.endDate) {
+    query = query.lte("created_at", params.endDate);
+  }
+
+  const { data, count, error } = await query;
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const totalRecords = count || 0;
+  return {
+    data: ((data || []) as TelemetryRow[]).map(mapRowToHotAxleCoach),
+    meta: {
+      totalRecords,
+      currentPage: page,
+      totalPages: Math.max(1, Math.ceil(totalRecords / limit)),
+      limit,
+    },
+  };
 }
 
 export async function fetchAlerts(): Promise<HotAxleAlert[]> {
-  const res = await apiFetch<{ success: boolean; data: HotAxleAlert[] }>(
-    "/api/hot-axle/alerts"
-  );
-  return res.data || [];
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase
+    .from(TELEMETRY_TABLE)
+    .select("*")
+    .eq("topic_type", "hot_axle")
+    .in("status", ["Warning", "Critical"])
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return ((data || []) as TelemetryRow[]).map(mapRowToAlert);
 }
 
-export async function acknowledgeAlert(id: number | string): Promise<HotAxleAlert> {
-  const res = await apiFetch<{ success: boolean; data: HotAxleAlert }>(
-    `/api/hot-axle/alerts/${id}/acknowledge`,
-    { method: "PATCH" }
-  );
-  return res.data;
+export async function acknowledgeAlert(
+  id: number | string
+): Promise<HotAxleAlert> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase
+    .from(TELEMETRY_TABLE)
+    .update({ acknowledged: true })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return mapRowToAlert(data as TelemetryRow);
 }
