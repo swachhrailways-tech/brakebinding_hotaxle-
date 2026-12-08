@@ -34,6 +34,7 @@ import {
 } from "@/lib/exportExcel";
 import { ActiveFault, CoachDevice, PneumaticReading } from "@/types/pneumatic";
 import { HeaderBar } from "@/components/HeaderBar";
+import { ExportDateRangeModal } from "@/components/ExportDateRangeModal";
 
 const PAGE_SIZE = 25;
 
@@ -58,6 +59,10 @@ function DiagnosticsContent() {
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState<string | null>(null);
   const [exportProgress, setExportProgress] = useState<number>(0);
+  const [exportModal, setExportModal] = useState<{
+    type: "history" | "faults";
+    format: "xlsx" | "csv";
+  } | null>(null);
 
   useEffect(() => {
     getCoachesByLocation()
@@ -168,19 +173,24 @@ function DiagnosticsContent() {
     setPage(1);
   };
 
-  const exportParams = {
-    deviceId: deviceId || undefined,
-    from_date: fromDate ? new Date(fromDate).toISOString() : undefined,
-    to_date: toDate ? new Date(toDate).toISOString() : undefined,
-  };
-
-  const handleExportLogHistory = async (format: "xlsx" | "csv") => {
+  const handleExportLogHistory = async (
+    format: "xlsx" | "csv",
+    rangeFrom: string,
+    rangeTo: string
+  ) => {
     const key = `history-${format}`;
     setIsExporting(key);
     setExportProgress(0);
     setErrorBanner(null);
     try {
-      const all = await getPneumaticStatusAll(exportParams, setExportProgress);
+      const all = await getPneumaticStatusAll(
+        {
+          deviceId: deviceId || undefined,
+          from_date: rangeFrom ? new Date(rangeFrom).toISOString() : undefined,
+          to_date: rangeTo ? new Date(rangeTo).toISOString() : undefined,
+        },
+        setExportProgress
+      );
       const q = searchQuery.trim().toLowerCase();
       const rows = q
         ? all.filter(
@@ -197,6 +207,7 @@ function DiagnosticsContent() {
         return;
       }
       exportLogHistoryExcel(rows, format);
+      setExportModal(null);
     } catch (err) {
       setErrorBanner(
         err instanceof Error ? err.message : "Failed to export log history."
@@ -207,13 +218,24 @@ function DiagnosticsContent() {
     }
   };
 
-  const handleExportActiveFaults = async (format: "xlsx" | "csv") => {
+  const handleExportActiveFaults = async (
+    format: "xlsx" | "csv",
+    rangeFrom: string,
+    rangeTo: string
+  ) => {
     const key = `faults-${format}`;
     setIsExporting(key);
     setExportProgress(0);
     setErrorBanner(null);
     try {
-      const all = await getActiveFaultsAll(exportParams, setExportProgress);
+      const all = await getActiveFaultsAll(
+        {
+          deviceId: deviceId || undefined,
+          from_date: rangeFrom ? new Date(rangeFrom).toISOString() : undefined,
+          to_date: rangeTo ? new Date(rangeTo).toISOString() : undefined,
+        },
+        setExportProgress
+      );
       const q = searchQuery.trim().toLowerCase();
       const rows = q
         ? all.filter(
@@ -229,6 +251,7 @@ function DiagnosticsContent() {
         return;
       }
       exportActiveFaultsExcel(rows, format);
+      setExportModal(null);
     } catch (err) {
       setErrorBanner(
         err instanceof Error ? err.message : "Failed to export active faults."
@@ -314,57 +337,66 @@ function DiagnosticsContent() {
             </h2>
             <p className="text-xs text-slate-500">
               Inspect live &amp; historical brake binding telemetry, filter by
-              device/date range, and export the full range as Excel or CSV.
+              device, and export a chosen date range as Excel or CSV.
             </p>
-            {isExporting && (
-              <p className="mt-1 text-xs font-semibold text-[#0F2A5C]">
-                Fetching full range... {exportProgress.toLocaleString()} rows so far
-              </p>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => handleExportLogHistory("xlsx")}
-              disabled={isExporting !== null}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+              onClick={() => setExportModal({ type: "history", format: "xlsx" })}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              {isExporting === "history-xlsx" ? "Exporting..." : "Log History Excel"}
+              Log History Excel
             </button>
 
             <button
               type="button"
-              onClick={() => handleExportLogHistory("csv")}
-              disabled={isExporting !== null}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+              onClick={() => setExportModal({ type: "history", format: "csv" })}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              {isExporting === "history-csv" ? "Exporting..." : "Log History CSV"}
+              Log History CSV
             </button>
 
             <button
               type="button"
-              onClick={() => handleExportActiveFaults("xlsx")}
-              disabled={isExporting !== null}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+              onClick={() => setExportModal({ type: "faults", format: "xlsx" })}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              {isExporting === "faults-xlsx" ? "Exporting..." : "Active Faults Excel"}
+              Active Faults Excel
             </button>
 
             <button
               type="button"
-              onClick={() => handleExportActiveFaults("csv")}
-              disabled={isExporting !== null}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+              onClick={() => setExportModal({ type: "faults", format: "csv" })}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              {isExporting === "faults-csv" ? "Exporting..." : "Active Faults CSV"}
+              Active Faults CSV
             </button>
           </div>
         </section>
+
+        {exportModal && (
+          <ExportDateRangeModal
+            title={
+              exportModal.type === "history"
+                ? `Export Log History (${exportModal.format.toUpperCase()})`
+                : `Export Active Faults (${exportModal.format.toUpperCase()})`
+            }
+            isExporting={isExporting !== null}
+            progress={exportProgress}
+            onClose={() => setExportModal(null)}
+            onExport={(rangeFrom, rangeTo) =>
+              exportModal.type === "history"
+                ? handleExportLogHistory(exportModal.format, rangeFrom, rangeTo)
+                : handleExportActiveFaults(exportModal.format, rangeFrom, rangeTo)
+            }
+          />
+        )}
 
         {/* Filter Bar */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
