@@ -38,6 +38,14 @@ import { ExportDateRangeModal } from "@/components/ExportDateRangeModal";
 
 const PAGE_SIZE = 25;
 
+function dayStartIso(dateOnly: string): string {
+  return new Date(`${dateOnly}T00:00:00`).toISOString();
+}
+
+function dayEndIso(dateOnly: string): string {
+  return new Date(`${dateOnly}T23:59:59.999`).toISOString();
+}
+
 function DiagnosticsContent() {
   const searchParams = useSearchParams();
   const initialTab =
@@ -186,8 +194,8 @@ function DiagnosticsContent() {
       const all = await getPneumaticStatusAll(
         {
           deviceId: deviceId || undefined,
-          from_date: rangeFrom ? new Date(rangeFrom).toISOString() : undefined,
-          to_date: rangeTo ? new Date(rangeTo).toISOString() : undefined,
+          from_date: rangeFrom ? dayStartIso(rangeFrom) : undefined,
+          to_date: rangeTo ? dayEndIso(rangeTo) : undefined,
         },
         setExportProgress
       );
@@ -231,8 +239,8 @@ function DiagnosticsContent() {
       const all = await getActiveFaultsAll(
         {
           deviceId: deviceId || undefined,
-          from_date: rangeFrom ? new Date(rangeFrom).toISOString() : undefined,
-          to_date: rangeTo ? new Date(rangeTo).toISOString() : undefined,
+          from_date: rangeFrom ? dayStartIso(rangeFrom) : undefined,
+          to_date: rangeTo ? dayEndIso(rangeTo) : undefined,
         },
         setExportProgress
       );

@@ -46,7 +46,7 @@ export function ExportDateRangeModal({
               From Date
             </label>
             <input
-              type="datetime-local"
+              type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#1A9DF8] focus:bg-white"
@@ -57,8 +57,9 @@ export function ExportDateRangeModal({
               To Date
             </label>
             <input
-              type="datetime-local"
+              type="date"
               value={toDate}
+              min={fromDate || undefined}
               onChange={(e) => setToDate(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#1A9DF8] focus:bg-white"
             />

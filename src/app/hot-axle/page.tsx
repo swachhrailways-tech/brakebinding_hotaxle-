@@ -34,6 +34,14 @@ import { CoachDetailView } from "@/components/hot-axle/CoachDetailView";
 import { HotAxleChartView } from "@/components/hot-axle/HotAxleChartView";
 import { HotAxleAlertView } from "@/components/hot-axle/HotAxleAlertView";
 
+function dayStartIso(dateOnly: string): string {
+  return new Date(`${dateOnly}T00:00:00`).toISOString();
+}
+
+function dayEndIso(dateOnly: string): string {
+  return new Date(`${dateOnly}T23:59:59.999`).toISOString();
+}
+
 export default function HotAxleMonitoringPage() {
   const [activeTab, setActiveTab] = useState<HotAxleViewTab>("monitor");
   const [coaches, setCoaches] = useState<HotAxleCoach[]>([]);
@@ -164,8 +172,8 @@ export default function HotAxleMonitoringPage() {
             ? filteredCoaches.find((c) => c.coach_number === coachNoFilter)
                 ?.device_id
             : undefined,
-          startDate: rangeFrom ? new Date(rangeFrom).toISOString() : undefined,
-          endDate: rangeTo ? new Date(rangeTo).toISOString() : undefined,
+          startDate: rangeFrom ? dayStartIso(rangeFrom) : undefined,
+          endDate: rangeTo ? dayEndIso(rangeTo) : undefined,
         },
         setRangeExportProgress
       );
