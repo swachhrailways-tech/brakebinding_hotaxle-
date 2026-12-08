@@ -22,8 +22,10 @@ import {
 import {
   ApiError,
   getActiveFaults,
+  getActiveFaultsAll,
   getCoachesByLocation,
   getPneumaticStatus,
+  getPneumaticStatusAll,
 } from "@/lib/api";
 import { formatIST, getStatusStyle } from "@/lib/constants";
 import {
@@ -54,6 +56,8 @@ function DiagnosticsContent() {
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState<string | null>(null);
+  const [exportProgress, setExportProgress] = useState<number>(0);
 
   useEffect(() => {
     getCoachesByLocation()
@@ -164,6 +168,77 @@ function DiagnosticsContent() {
     setPage(1);
   };
 
+  const exportParams = {
+    deviceId: deviceId || undefined,
+    from_date: fromDate ? new Date(fromDate).toISOString() : undefined,
+    to_date: toDate ? new Date(toDate).toISOString() : undefined,
+  };
+
+  const handleExportLogHistory = async (format: "xlsx" | "csv") => {
+    const key = `history-${format}`;
+    setIsExporting(key);
+    setExportProgress(0);
+    setErrorBanner(null);
+    try {
+      const all = await getPneumaticStatusAll(exportParams, setExportProgress);
+      const q = searchQuery.trim().toLowerCase();
+      const rows = q
+        ? all.filter(
+            (r) =>
+              r.deviceId.toLowerCase().includes(q) ||
+              r.trainNo.toLowerCase().includes(q) ||
+              r.location.toLowerCase().includes(q) ||
+              r.status.toLowerCase().includes(q) ||
+              (r.brakeFault || "").toLowerCase().includes(q)
+          )
+        : all;
+      if (rows.length === 0) {
+        setErrorBanner("No log history records found for the selected range.");
+        return;
+      }
+      exportLogHistoryExcel(rows, format);
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error ? err.message : "Failed to export log history."
+      );
+    } finally {
+      setIsExporting(null);
+      setExportProgress(0);
+    }
+  };
+
+  const handleExportActiveFaults = async (format: "xlsx" | "csv") => {
+    const key = `faults-${format}`;
+    setIsExporting(key);
+    setExportProgress(0);
+    setErrorBanner(null);
+    try {
+      const all = await getActiveFaultsAll(exportParams, setExportProgress);
+      const q = searchQuery.trim().toLowerCase();
+      const rows = q
+        ? all.filter(
+            (f) =>
+              f.deviceId.toLowerCase().includes(q) ||
+              f.coachNo.toLowerCase().includes(q) ||
+              f.faultName.toLowerCase().includes(q) ||
+              f.message.toLowerCase().includes(q)
+          )
+        : all;
+      if (rows.length === 0) {
+        setErrorBanner("No active fault records found for the selected range.");
+        return;
+      }
+      exportActiveFaultsExcel(rows, format);
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error ? err.message : "Failed to export active faults."
+      );
+    } finally {
+      setIsExporting(null);
+      setExportProgress(0);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F9FAFC]">
       <HeaderBar
@@ -239,49 +314,54 @@ function DiagnosticsContent() {
             </h2>
             <p className="text-xs text-slate-500">
               Inspect live &amp; historical brake binding telemetry, filter by
-              device/date range, and export PDF or Excel reports.
+              device/date range, and export the full range as Excel or CSV.
             </p>
+            {isExporting && (
+              <p className="mt-1 text-xs font-semibold text-[#0F2A5C]">
+                Fetching full range... {exportProgress.toLocaleString()} rows so far
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => exportLogHistoryExcel(filteredReadings, "xlsx")}
-              disabled={filteredReadings.length === 0}
+              onClick={() => handleExportLogHistory("xlsx")}
+              disabled={isExporting !== null}
               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              Log History Excel
+              {isExporting === "history-xlsx" ? "Exporting..." : "Log History Excel"}
             </button>
 
             <button
               type="button"
-              onClick={() => exportLogHistoryExcel(filteredReadings, "csv")}
-              disabled={filteredReadings.length === 0}
+              onClick={() => handleExportLogHistory("csv")}
+              disabled={isExporting !== null}
               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              Log History CSV
+              {isExporting === "history-csv" ? "Exporting..." : "Log History CSV"}
             </button>
 
             <button
               type="button"
-              onClick={() => exportActiveFaultsExcel(filteredFaults, "xlsx")}
-              disabled={filteredFaults.length === 0}
+              onClick={() => handleExportActiveFaults("xlsx")}
+              disabled={isExporting !== null}
               className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              Active Faults Excel
+              {isExporting === "faults-xlsx" ? "Exporting..." : "Active Faults Excel"}
             </button>
 
             <button
               type="button"
-              onClick={() => exportActiveFaultsExcel(filteredFaults, "csv")}
-              disabled={filteredFaults.length === 0}
+              onClick={() => handleExportActiveFaults("csv")}
+              disabled={isExporting !== null}
               className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
-              Active Faults CSV
+              {isExporting === "faults-csv" ? "Exporting..." : "Active Faults CSV"}
             </button>
           </div>
         </section>

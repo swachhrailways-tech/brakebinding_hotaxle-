@@ -255,6 +255,61 @@ export async function fetchHistory(params: {
   };
 }
 
+/**
+ * Fetches every matching Hot Axle row for the given filters by paging
+ * through Supabase in batches, so a large date range returns all records
+ * instead of being silently truncated at a single-query cap.
+ */
+export async function fetchHistoryAll(
+  params: {
+    deviceId?: string;
+    startDate?: string;
+    endDate?: string;
+  },
+  onProgress?: (fetched: number) => void
+): Promise<HotAxleCoach[]> {
+  const supabase = getSupabaseClient();
+  const BATCH_SIZE = 1000;
+  const SAFETY_MAX_ROWS = 200000;
+  const all: HotAxleCoach[] = [];
+  let from = 0;
+
+  for (;;) {
+    let query = supabase
+      .from(TELEMETRY_TABLE)
+      .select("*")
+      .eq("topic_type", "hot_axle")
+      .order("created_at", { ascending: false })
+      .range(from, from + BATCH_SIZE - 1);
+
+    if (params.deviceId) {
+      query = query.eq("device_id", params.deviceId);
+    }
+    if (params.startDate) {
+      query = query.gte("created_at", params.startDate);
+    }
+    if (params.endDate) {
+      query = query.lte("created_at", params.endDate);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const batch = ((data || []) as TelemetryRow[]).map(mapRowToHotAxleCoach);
+    all.push(...batch);
+    onProgress?.(all.length);
+
+    if (batch.length < BATCH_SIZE || all.length >= SAFETY_MAX_ROWS) {
+      break;
+    }
+    from += BATCH_SIZE;
+  }
+
+  return all;
+}
+
 export async function fetchAlerts(): Promise<HotAxleAlert[]> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase

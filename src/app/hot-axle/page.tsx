@@ -16,7 +16,7 @@ import {
   fetchAlerts,
   fetchDashboardStatus,
   fetchFilters,
-  fetchHistory,
+  fetchHistoryAll,
   isHotAxleApiConfigured,
 } from "@/lib/hotAxleApi";
 import { exportHotAxleCsv, exportHotAxleExcel } from "@/lib/hotAxleExport";
@@ -61,6 +61,7 @@ export default function HotAxleMonitoringPage() {
   const [rangeFrom, setRangeFrom] = useState<string>("");
   const [rangeTo, setRangeTo] = useState<string>("");
   const [isRangeExporting, setIsRangeExporting] = useState<string | null>(null);
+  const [rangeExportProgress, setRangeExportProgress] = useState<number>(0);
 
   const loadAll = useCallback(async () => {
     if (!isHotAxleApiConfigured()) {
@@ -150,17 +151,20 @@ export default function HotAxleMonitoringPage() {
 
   async function handleRangeExport(format: "xlsx" | "csv") {
     setIsRangeExporting(format);
+    setRangeExportProgress(0);
     setErrorBanner(null);
     try {
-      const { data } = await fetchHistory({
-        deviceId: coachNoFilter
-          ? filteredCoaches.find((c) => c.coach_number === coachNoFilter)
-              ?.device_id
-          : undefined,
-        startDate: rangeFrom ? new Date(rangeFrom).toISOString() : undefined,
-        endDate: rangeTo ? new Date(rangeTo).toISOString() : undefined,
-        limit: 5000,
-      });
+      const data = await fetchHistoryAll(
+        {
+          deviceId: coachNoFilter
+            ? filteredCoaches.find((c) => c.coach_number === coachNoFilter)
+                ?.device_id
+            : undefined,
+          startDate: rangeFrom ? new Date(rangeFrom).toISOString() : undefined,
+          endDate: rangeTo ? new Date(rangeTo).toISOString() : undefined,
+        },
+        setRangeExportProgress
+      );
       if (data.length === 0) {
         setErrorBanner("No Hot Axle records found for the selected date range.");
         return;
@@ -176,6 +180,7 @@ export default function HotAxleMonitoringPage() {
       );
     } finally {
       setIsRangeExporting(null);
+      setRangeExportProgress(0);
     }
   }
 
@@ -415,9 +420,16 @@ export default function HotAxleMonitoringPage() {
               <FileSpreadsheet className="h-3.5 w-3.5 text-[#4CAF50]" />
               {isRangeExporting === "csv" ? "Exporting..." : "Export Range CSV"}
             </button>
-            <p className="pb-1.5 text-[11px] text-slate-400">
-              Leave dates empty to export all available history (up to 5,000 records).
-            </p>
+            {isRangeExporting ? (
+              <p className="pb-1.5 text-[11px] font-semibold text-[#0F2A5C]">
+                Fetching full range... {rangeExportProgress.toLocaleString()} rows so far
+              </p>
+            ) : (
+              <p className="pb-1.5 text-[11px] text-slate-400">
+                Leave dates empty to export all available history. All matching
+                records are fetched, however large.
+              </p>
+            )}
           </div>
         )}
 

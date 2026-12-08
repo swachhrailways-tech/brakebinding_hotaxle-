@@ -81,6 +81,60 @@ export interface StatusQueryParams {
   limit?: number;
 }
 
+type RawPneumaticRow = {
+  id: number | string;
+  device_id?: string | null;
+  coach_id?: string | null;
+  status?: string | null;
+  bp?: unknown;
+  fp?: unknown;
+  bc?: unknown;
+  cr?: unknown;
+  created_at?: string | null;
+};
+
+function mapRowToPneumaticReading(
+  r: RawPneumaticRow,
+  fallbackDeviceId?: string
+): PneumaticReading {
+  const bp = toNum(r.bp);
+  const fp = toNum(r.fp);
+  const bc = toNum(r.bc);
+  const cr = toNum(r.cr);
+  const status = String(r.status || "NORMAL");
+  const isAlarm =
+    status.toUpperCase().includes("ALARM") || status.toUpperCase().includes("BB");
+  const isSevere = bp > 7.5 || fp > 7.5 || bc > 7.5 || cr > 7.5;
+
+  const flags: DiagnosticFlags = {
+    brakeBinding: isAlarm || isSevere,
+    severeBrakeBinding: isSevere,
+    crOvercharging: false,
+    emergencyBrake: status.toUpperCase().includes("EMERGENCY"),
+    dvBcDefect: false,
+  };
+
+  return {
+    id: r.id,
+    deviceId: String(r.device_id ?? fallbackDeviceId ?? "RAIL-MONITOR-001"),
+    trainNo: "TEST-TRAIN-01",
+    coachNo: String(r.coach_id ?? "COACH-01"),
+    coachType: "LHB",
+    location: "TEST",
+    timestamp: String(r.created_at ?? new Date().toISOString()),
+    bp,
+    fp,
+    bc,
+    cr,
+    status,
+    appliedTime: null,
+    releasedTime: null,
+    duration: null,
+    brakeFault: isAlarm ? "Brake Binding Alarm" : null,
+    flags,
+  };
+}
+
 export async function getPneumaticStatus(
   params: StatusQueryParams
 ): Promise<PneumaticReading[]> {
@@ -111,59 +165,67 @@ export async function getPneumaticStatus(
     throw new ApiError(error.message, 500);
   }
 
-  return (data || []).map((r) => {
-    const bp = toNum(r.bp);
-    const fp = toNum(r.fp);
-    const bc = toNum(r.bc);
-    const cr = toNum(r.cr);
-    const status = String(r.status || "NORMAL");
-    const isAlarm =
-      status.toUpperCase().includes("ALARM") ||
-      status.toUpperCase().includes("BB");
-    const isSevere = bp > 7.5 || fp > 7.5 || bc > 7.5 || cr > 7.5;
-
-    const flags: DiagnosticFlags = {
-      brakeBinding: isAlarm || isSevere,
-      severeBrakeBinding: isSevere,
-      crOvercharging: false,
-      emergencyBrake: status.toUpperCase().includes("EMERGENCY"),
-      dvBcDefect: false,
-    };
-
-    return {
-      id: r.id,
-      deviceId: String(r.device_id ?? params.deviceId ?? "RAIL-MONITOR-001"),
-      trainNo: "TEST-TRAIN-01",
-      coachNo: String(r.coach_id ?? "COACH-01"),
-      coachType: "LHB",
-      location: "TEST",
-      timestamp: String(r.created_at ?? new Date().toISOString()),
-      bp,
-      fp,
-      bc,
-      cr,
-      status,
-      appliedTime: null,
-      releasedTime: null,
-      duration: null,
-      brakeFault: isAlarm ? "Brake Binding Alarm" : null,
-      flags,
-    };
-  });
+  return (data || []).map((r) => mapRowToPneumaticReading(r, params.deviceId));
 }
 
-export async function getActiveFaults(
-  params: StatusQueryParams
-): Promise<ActiveFault[]> {
+/**
+ * Fetches every matching row for the given filters by paging through Supabase
+ * in batches (PostgREST caps a single response, so a single query would
+ * silently truncate on large date ranges). Used for full-range exports.
+ */
+export async function getPneumaticStatusAll(
+  params: StatusQueryParams,
+  onProgress?: (fetched: number) => void
+): Promise<PneumaticReading[]> {
   if (!isApiConfigured()) {
     return [];
   }
 
-  const readings = await getPneumaticStatus({
-    ...params,
-    limit: params.limit || 200,
-  });
+  const supabase = getSupabaseClient();
+  const BATCH_SIZE = 1000;
+  const SAFETY_MAX_ROWS = 200000;
+  const all: PneumaticReading[] = [];
+  let from = 0;
 
+  for (;;) {
+    let query = supabase
+      .from(TELEMETRY_TABLE)
+      .select("id, device_id, coach_id, status, bp, fp, bc, cr, simulation, created_at")
+      .eq("topic_type", "brake_binding")
+      .order("created_at", { ascending: false })
+      .range(from, from + BATCH_SIZE - 1);
+
+    if (params.deviceId) {
+      query = query.eq("device_id", params.deviceId);
+    }
+    if (params.from_date) {
+      query = query.gte("created_at", params.from_date);
+    }
+    if (params.to_date) {
+      query = query.lte("created_at", params.to_date);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      throw new ApiError(error.message, 500);
+    }
+
+    const batch = (data || []).map((r) =>
+      mapRowToPneumaticReading(r, params.deviceId)
+    );
+    all.push(...batch);
+    onProgress?.(all.length);
+
+    if (batch.length < BATCH_SIZE || all.length >= SAFETY_MAX_ROWS) {
+      break;
+    }
+    from += BATCH_SIZE;
+  }
+
+  return all;
+}
+
+function deriveFaultsFromReadings(readings: PneumaticReading[]): ActiveFault[] {
   const derived: ActiveFault[] = [];
   for (const r of readings) {
     const activeFlags: string[] = [];
@@ -199,4 +261,31 @@ export async function getActiveFaults(
   }
 
   return derived;
+}
+
+export async function getActiveFaults(
+  params: StatusQueryParams
+): Promise<ActiveFault[]> {
+  if (!isApiConfigured()) {
+    return [];
+  }
+
+  const readings = await getPneumaticStatus({
+    ...params,
+    limit: params.limit || 200,
+  });
+
+  return deriveFaultsFromReadings(readings);
+}
+
+export async function getActiveFaultsAll(
+  params: StatusQueryParams,
+  onProgress?: (fetched: number) => void
+): Promise<ActiveFault[]> {
+  if (!isApiConfigured()) {
+    return [];
+  }
+
+  const readings = await getPneumaticStatusAll(params, onProgress);
+  return deriveFaultsFromReadings(readings);
 }
