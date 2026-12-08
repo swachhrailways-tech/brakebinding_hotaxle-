@@ -8,7 +8,6 @@ import {
   BarChart3,
   FileSpreadsheet,
   FileText,
-  Radio,
   RefreshCw,
   TrainFront,
   X,
@@ -158,19 +157,6 @@ export default function HotAxleMonitoringPage() {
                 <h1 className="text-base font-bold tracking-tight text-[#0F2A5C] sm:text-lg">
                   Hot Axle Monitoring
                 </h1>
-                {/* Live Status Pill */}
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                    apiReady
-                      ? "border-emerald-200 bg-[#E8F5E9] text-[#2E7D32]"
-                      : "border-amber-200 bg-amber-50 text-amber-800"
-                  }`}
-                >
-                  <Radio className="h-3 w-3" />
-                  {apiReady
-                    ? `AWS Lambda Live • ${lastUpdated}`
-                    : "Awaiting Lambda API URL"}
-                </span>
               </div>
               <p className="text-xs text-slate-500">
                 Indian Railways Smart Coach — 8-Axle Temperature &amp; Alerting System
