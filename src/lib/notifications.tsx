@@ -35,7 +35,7 @@ interface NotificationContextValue {
 
 const STORAGE_KEY = "sc_notifications";
 const MAX_STORED = 50;
-const TOAST_DURATION_MS = 7000;
+const TOAST_DURATION_MS = 5000;
 
 const NotificationContext = createContext<NotificationContextValue | null>(
   null
