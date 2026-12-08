@@ -13,9 +13,7 @@ import {
   AlertOctagon,
   ChevronLeft,
   ChevronRight,
-  Download,
   FileSpreadsheet,
-  FileText,
   FilterX,
   History,
   Radio,
@@ -30,9 +28,7 @@ import {
 import { formatIST, getStatusStyle } from "@/lib/constants";
 import {
   exportActiveFaultsExcel,
-  exportActiveFaultsPdf,
   exportLogHistoryExcel,
-  exportLogHistoryPdf,
 } from "@/lib/exportExcel";
 import { ActiveFault, CoachDevice, PneumaticReading } from "@/types/pneumatic";
 import { HeaderBar } from "@/components/HeaderBar";
@@ -250,16 +246,6 @@ function DiagnosticsContent() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => exportLogHistoryPdf(filteredReadings)}
-              disabled={filteredReadings.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2A5C] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d] disabled:opacity-50"
-            >
-              <FileText className="h-3.5 w-3.5 text-[#1A9DF8]" />
-              Log History PDF
-            </button>
-
-            <button
-              type="button"
               onClick={() => exportLogHistoryExcel(filteredReadings, "xlsx")}
               disabled={filteredReadings.length === 0}
               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
@@ -270,12 +256,12 @@ function DiagnosticsContent() {
 
             <button
               type="button"
-              onClick={() => exportActiveFaultsPdf(filteredFaults)}
-              disabled={filteredFaults.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-50"
+              onClick={() => exportLogHistoryExcel(filteredReadings, "csv")}
+              disabled={filteredReadings.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
             >
-              <Download className="h-3.5 w-3.5" />
-              Active Faults PDF
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              Log History CSV
             </button>
 
             <button
@@ -286,6 +272,16 @@ function DiagnosticsContent() {
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
               Active Faults Excel
+            </button>
+
+            <button
+              type="button"
+              onClick={() => exportActiveFaultsExcel(filteredFaults, "csv")}
+              disabled={filteredFaults.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              Active Faults CSV
             </button>
           </div>
         </section>

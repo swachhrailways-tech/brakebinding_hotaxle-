@@ -8,7 +8,7 @@ import {
   Calendar,
   CheckCircle2,
   Download,
-  FileText,
+  FileSpreadsheet,
   TrainFront,
 } from "lucide-react";
 import {
@@ -30,7 +30,7 @@ import {
   HotAxleStatus,
 } from "@/types/hotAxle";
 import { AXLE_META, fetchHistory } from "@/lib/hotAxleApi";
-import { exportHotAxleCsv, exportHotAxlePdf } from "@/lib/hotAxleExport";
+import { exportHotAxleCsv, exportHotAxleExcel } from "@/lib/hotAxleExport";
 import { AxleDetailModal } from "./AxleDetailModal";
 
 interface CoachDetailViewProps {
@@ -321,13 +321,11 @@ export function CoachDetailView({ coach, onBack }: CoachDetailViewProps) {
             </button>
             <button
               type="button"
-              onClick={() =>
-                exportHotAxlePdf(historyRows, `Coach ${coach.coach_number} Hot Axle History`)
-              }
+              onClick={() => exportHotAxleExcel(historyRows, `coach-${coach.coach_number}-history`)}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <FileText className="h-3.5 w-3.5" />
-              PDF
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              Excel
             </button>
           </div>
         </div>

@@ -1,6 +1,4 @@
 import * as XLSX from "xlsx";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { HotAxleCoach } from "@/types/hotAxle";
 
 export function exportHotAxleExcel(coaches: HotAxleCoach[], filenamePrefix = "hot-axle-report") {
@@ -64,68 +62,4 @@ export function exportHotAxleCsv(coaches: HotAxleCoach[], filenamePrefix = "hot-
   a.download = `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-export function exportHotAxlePdf(coaches: HotAxleCoach[], title = "Hot Axle Monitoring Summary") {
-  const doc = new jsPDF({ orientation: "landscape" });
-
-  doc.setFontSize(16);
-  doc.setTextColor(15, 42, 92);
-  doc.text(title, 14, 16);
-
-  doc.setFontSize(9);
-  doc.setTextColor(100, 116, 139);
-  doc.text(`Generated: ${new Date().toLocaleString()} | Total Records: ${coaches.length}`, 14, 23);
-
-  const good = coaches.filter((c) => c.alert_status === "Good").length;
-  const warning = coaches.filter((c) => c.alert_status === "Warning").length;
-  const critical = coaches.filter((c) => c.alert_status === "Critical").length;
-
-  doc.setFontSize(10);
-  doc.setTextColor(30, 41, 59);
-  doc.text(`Summary — Good: ${good}   |   Warning (>60°C): ${warning}   |   Critical (>80°C): ${critical}`, 14, 30);
-
-  autoTable(doc, {
-    startY: 35,
-    head: [
-      [
-        "Train",
-        "Coach",
-        "Type",
-        "Status",
-        "Max °C",
-        "Issues",
-        "A11",
-        "A12",
-        "A21",
-        "A22",
-        "A31",
-        "A32",
-        "A41",
-        "A42",
-        "Battery",
-      ],
-    ],
-    body: coaches.map((c) => [
-      c.train_no,
-      c.coach_number,
-      c.coach_type,
-      c.alert_status,
-      `${c.maxTemp}°C`,
-      c.axlesIssue,
-      c.a11_temp,
-      c.a12_temp,
-      c.a21_temp,
-      c.a22_temp,
-      c.a31_temp,
-      c.a32_temp,
-      c.a41_temp,
-      c.a42_temp,
-      `${c.battery_percentage}% (${c.battery_voltage}V)`,
-    ]),
-    styles: { fontSize: 8, cellPadding: 2 },
-    headStyles: { fillColor: [15, 42, 92] },
-  });
-
-  doc.save(`hot-axle-summary-${new Date().toISOString().slice(0, 10)}.pdf`);
 }

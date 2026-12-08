@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   BarChart3,
   FileSpreadsheet,
-  FileText,
   RefreshCw,
   TrainFront,
   X,
@@ -20,7 +19,7 @@ import {
   fetchHistory,
   isHotAxleApiConfigured,
 } from "@/lib/hotAxleApi";
-import { exportHotAxleExcel, exportHotAxlePdf } from "@/lib/hotAxleExport";
+import { exportHotAxleCsv, exportHotAxleExcel } from "@/lib/hotAxleExport";
 import {
   HotAxleAlert,
   HotAxleCoach,
@@ -149,7 +148,7 @@ export default function HotAxleMonitoringPage() {
     setAlerts((prev) => prev.map((a) => (a.id === id ? updated : a)));
   }
 
-  async function handleRangeExport(format: "pdf" | "xlsx") {
+  async function handleRangeExport(format: "xlsx" | "csv") {
     setIsRangeExporting(format);
     setErrorBanner(null);
     try {
@@ -166,8 +165,8 @@ export default function HotAxleMonitoringPage() {
         setErrorBanner("No Hot Axle records found for the selected date range.");
         return;
       }
-      if (format === "pdf") {
-        exportHotAxlePdf(data, "Hot Axle Monitoring — Date Range Report");
+      if (format === "csv") {
+        exportHotAxleCsv(data, "hot-axle-range-report");
       } else {
         exportHotAxleExcel(data, "hot-axle-range-report");
       }
@@ -216,20 +215,20 @@ export default function HotAxleMonitoringPage() {
 
             <button
               type="button"
-              onClick={() => exportHotAxlePdf(filteredCoaches)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
-            >
-              <FileText className="h-3.5 w-3.5 text-[#D32F2F]" />
-              Export PDF
-            </button>
-
-            <button
-              type="button"
               onClick={() => exportHotAxleExcel(filteredCoaches)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-[#4CAF50]" />
               Export Excel
+            </button>
+
+            <button
+              type="button"
+              onClick={() => exportHotAxleCsv(filteredCoaches)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#4CAF50]" />
+              Export CSV
             </button>
 
             <CornerModuleMenu />
@@ -400,21 +399,21 @@ export default function HotAxleMonitoringPage() {
             </div>
             <button
               type="button"
-              onClick={() => handleRangeExport("pdf")}
-              disabled={isRangeExporting !== null}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-60"
-            >
-              <FileText className="h-3.5 w-3.5 text-[#D32F2F]" />
-              {isRangeExporting === "pdf" ? "Exporting..." : "Export Range PDF"}
-            </button>
-            <button
-              type="button"
               onClick={() => handleRangeExport("xlsx")}
               disabled={isRangeExporting !== null}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-60"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-[#4CAF50]" />
               {isRangeExporting === "xlsx" ? "Exporting..." : "Export Range Excel"}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRangeExport("csv")}
+              disabled={isRangeExporting !== null}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-60"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#4CAF50]" />
+              {isRangeExporting === "csv" ? "Exporting..." : "Export Range CSV"}
             </button>
             <p className="pb-1.5 text-[11px] text-slate-400">
               Leave dates empty to export all available history (up to 5,000 records).
