@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { NotificationProvider } from "@/lib/notifications";
+import { ToastStack } from "@/components/ToastStack";
 
 export const metadata: Metadata = {
   title: "Smart Coach | Pneumatic Monitor — Indian Railways",
@@ -15,7 +17,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-[#F9FAFC] text-slate-900 antialiased">
-        {children}
+        <NotificationProvider>
+          {children}
+          <ToastStack />
+        </NotificationProvider>
       </body>
     </html>
   );

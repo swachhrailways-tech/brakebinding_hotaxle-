@@ -10,6 +10,7 @@ import {
   TrainFront,
 } from "lucide-react";
 import { CornerModuleMenu } from "@/components/CornerModuleMenu";
+import { NotificationBell } from "@/components/NotificationBell";
 
 interface HeaderBarProps {
   onRefresh?: () => void;
@@ -102,6 +103,8 @@ export function HeaderBar({
               Reports &amp; Live Brake Binding
             </Link>
           )}
+
+          <NotificationBell />
 
           <CornerModuleMenu />
         </div>

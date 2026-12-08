@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import {
   ApiError,
@@ -8,7 +8,8 @@ import {
   getCoachesByLocation,
   getPneumaticStatus,
 } from "@/lib/api";
-import { TIMEFRAME_OPTIONS } from "@/lib/constants";
+import { DIAGNOSTIC_FLAGS_META, TIMEFRAME_OPTIONS } from "@/lib/constants";
+import { useNotifications } from "@/lib/notifications";
 import {
   ActiveFault,
   CoachDevice,
@@ -155,6 +156,34 @@ export default function PneumaticDashboardPage() {
         new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     )[0];
   }, [readings]);
+
+  // Notify when a diagnostic flag newly activates (not on every poll while it stays active)
+  const { addNotification } = useNotifications();
+  const activeFlagsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (!latestReading) return;
+    const flags = latestReading.flags;
+    const nowActive = new Set(
+      DIAGNOSTIC_FLAGS_META.filter((meta) => flags[meta.key]).map(
+        (meta) => meta.key
+      )
+    );
+
+    for (const meta of DIAGNOSTIC_FLAGS_META) {
+      if (nowActive.has(meta.key) && !activeFlagsRef.current.has(meta.key)) {
+        const isCritical = meta.alarmLabel === "ALARM";
+        addNotification({
+          title: `${meta.label} ${meta.alarmLabel}`,
+          message: `${latestReading.deviceId} • Coach ${latestReading.coachNo} — ${meta.tooltip}`,
+          severity: isCritical ? "critical" : "warning",
+          source: "Brake Binding",
+        });
+      }
+    }
+
+    activeFlagsRef.current = nowActive;
+  }, [latestReading, addNotification]);
 
   return (
     <div className="min-h-screen bg-[#F9FAFC]">

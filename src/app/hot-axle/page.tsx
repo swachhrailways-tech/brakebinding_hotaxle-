@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -29,6 +29,8 @@ import {
   HotAxleViewTab,
 } from "@/types/hotAxle";
 import { CornerModuleMenu } from "@/components/CornerModuleMenu";
+import { NotificationBell } from "@/components/NotificationBell";
+import { useNotifications } from "@/lib/notifications";
 import { CoachCard } from "@/components/hot-axle/CoachCard";
 import { CoachDetailView } from "@/components/hot-axle/CoachDetailView";
 import { HotAxleChartView } from "@/components/hot-axle/HotAxleChartView";
@@ -71,6 +73,9 @@ export default function HotAxleMonitoringPage() {
   const [rangeExportProgress, setRangeExportProgress] = useState<number>(0);
   const [exportModal, setExportModal] = useState<"xlsx" | "csv" | null>(null);
 
+  const { addNotification } = useNotifications();
+  const prevStatusRef = useRef<Map<string, HotAxleStatus>>(new Map());
+
   const loadAll = useCallback(async () => {
     if (!isHotAxleApiConfigured()) {
       setCoaches([]);
@@ -92,6 +97,24 @@ export default function HotAxleMonitoringPage() {
       setCoaches(statusRes.data);
       setFilters(filterRes);
       setAlerts(alertRes);
+
+      // Notify when a coach's status newly becomes Warning/Critical
+      for (const coach of statusRes.data) {
+        const prevStatus = prevStatusRef.current.get(coach.device_id);
+        const isNowAlerting =
+          coach.alert_status === "Warning" || coach.alert_status === "Critical";
+        if (isNowAlerting && prevStatus !== coach.alert_status) {
+          addNotification({
+            title: `Hot Axle ${coach.alert_status} — Coach ${coach.coach_number}`,
+            message: `${coach.device_id} • Max Temp ${coach.maxTemp.toFixed(
+              1
+            )}°C (${coach.axlesIssue} axle${coach.axlesIssue === 1 ? "" : "s"} flagged)`,
+            severity: coach.alert_status === "Critical" ? "critical" : "warning",
+            source: "Hot Axle",
+          });
+        }
+        prevStatusRef.current.set(coach.device_id, coach.alert_status);
+      }
       setLastUpdated(
         new Date().toLocaleTimeString([], {
           hour: "2-digit",
@@ -248,6 +271,8 @@ export default function HotAxleMonitoringPage() {
               <FileSpreadsheet className="h-3.5 w-3.5 text-[#4CAF50]" />
               Export CSV
             </button>
+
+            <NotificationBell />
 
             <CornerModuleMenu />
           </div>
