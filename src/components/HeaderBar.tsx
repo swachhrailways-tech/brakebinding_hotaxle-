@@ -6,11 +6,9 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   FileSpreadsheet,
-  Radio,
   RefreshCw,
   TrainFront,
 } from "lucide-react";
-import { isApiConfigured } from "@/lib/api";
 import { CornerModuleMenu } from "@/components/CornerModuleMenu";
 
 interface HeaderBarProps {
@@ -28,7 +26,6 @@ export function HeaderBar({
 }: HeaderBarProps) {
   const pathname = usePathname();
   const isDiagnostics = pathname?.startsWith("/diagnostics");
-  const apiReady = isApiConfigured();
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
@@ -42,16 +39,6 @@ export function HeaderBar({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center rounded-md bg-[#0F2A5C]/10 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-[#0F2A5C] uppercase">
                 Smart Coach • Brake Binding
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
-                  apiReady
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-amber-200 bg-amber-50 text-amber-800"
-                }`}
-              >
-                <Radio className="h-3 w-3" />
-                {apiReady ? "AWS Lambda Live" : "Awaiting Lambda API URL"}
               </span>
             </div>
             <h1 className="mt-0.5 font-[family-name:var(--font-poppins)] text-base font-bold tracking-tight text-[#0F2A5C] sm:text-lg">
