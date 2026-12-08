@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import {
   ApiError,
-  downloadPdfReport,
   getActiveFaults,
   getCoachesByLocation,
   getPneumaticStatus,
@@ -31,7 +30,9 @@ import {
 import { formatIST, getStatusStyle } from "@/lib/constants";
 import {
   exportActiveFaultsExcel,
+  exportActiveFaultsPdf,
   exportLogHistoryExcel,
+  exportLogHistoryPdf,
 } from "@/lib/exportExcel";
 import { ActiveFault, CoachDevice, PneumaticReading } from "@/types/pneumatic";
 import { HeaderBar } from "@/components/HeaderBar";
@@ -56,7 +57,6 @@ function DiagnosticsContent() {
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isExporting, setIsExporting] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   useEffect(() => {
@@ -168,25 +168,6 @@ function DiagnosticsContent() {
     setPage(1);
   };
 
-  const handlePdfDownload = async (type: "history" | "faults") => {
-    setIsExporting(`pdf-${type}`);
-    setErrorBanner(null);
-    try {
-      await downloadPdfReport(type, {
-        deviceId: deviceId || undefined,
-        from_date: fromDate ? new Date(fromDate).toISOString() : undefined,
-        to_date: toDate ? new Date(toDate).toISOString() : undefined,
-        limit: 50000,
-      });
-    } catch (err) {
-      setErrorBanner(
-        err instanceof Error ? err.message : "Failed to download PDF report."
-      );
-    } finally {
-      setIsExporting(null);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-[#F9FAFC]">
       <HeaderBar
@@ -269,14 +250,12 @@ function DiagnosticsContent() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => handlePdfDownload("history")}
-              disabled={isExporting === "pdf-history"}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2A5C] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d] disabled:opacity-60"
+              onClick={() => exportLogHistoryPdf(filteredReadings)}
+              disabled={filteredReadings.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2A5C] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d] disabled:opacity-50"
             >
               <FileText className="h-3.5 w-3.5 text-[#1A9DF8]" />
-              {isExporting === "pdf-history"
-                ? "Exporting..."
-                : "Log History PDF"}
+              Log History PDF
             </button>
 
             <button
@@ -291,14 +270,12 @@ function DiagnosticsContent() {
 
             <button
               type="button"
-              onClick={() => handlePdfDownload("faults")}
-              disabled={isExporting === "pdf-faults"}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-60"
+              onClick={() => exportActiveFaultsPdf(filteredFaults)}
+              disabled={filteredFaults.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              {isExporting === "pdf-faults"
-                ? "Exporting..."
-                : "Active Faults PDF"}
+              Active Faults PDF
             </button>
 
             <button

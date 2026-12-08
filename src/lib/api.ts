@@ -200,13 +200,3 @@ export async function getActiveFaults(
 
   return derived;
 }
-
-export async function downloadPdfReport(
-  _type: "history" | "faults",
-  _params: StatusQueryParams
-): Promise<void> {
-  throw new ApiError(
-    "Server PDF export is disabled in direct-Supabase mode. Use Excel/CSV export from the dashboard.",
-    501
-  );
-}

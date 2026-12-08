@@ -208,7 +208,7 @@ export async function fetchFilters(): Promise<HotAxleFilterOptions> {
 }
 
 export async function fetchHistory(params: {
-  deviceId: string;
+  deviceId?: string;
   axleNumber?: number;
   startDate?: string;
   endDate?: string;
@@ -225,10 +225,12 @@ export async function fetchHistory(params: {
     .from(TELEMETRY_TABLE)
     .select("*", { count: "exact" })
     .eq("topic_type", "hot_axle")
-    .eq("device_id", params.deviceId)
     .order("created_at", { ascending: false })
     .range(from, to);
 
+  if (params.deviceId) {
+    query = query.eq("device_id", params.deviceId);
+  }
   if (params.startDate) {
     query = query.gte("created_at", params.startDate);
   }

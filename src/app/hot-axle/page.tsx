@@ -17,6 +17,7 @@ import {
   fetchAlerts,
   fetchDashboardStatus,
   fetchFilters,
+  fetchHistory,
   isHotAxleApiConfigured,
 } from "@/lib/hotAxleApi";
 import { exportHotAxleExcel, exportHotAxlePdf } from "@/lib/hotAxleExport";
@@ -56,6 +57,11 @@ export default function HotAxleMonitoringPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const apiReady = isHotAxleApiConfigured();
+
+  // Custom date-range export
+  const [rangeFrom, setRangeFrom] = useState<string>("");
+  const [rangeTo, setRangeTo] = useState<string>("");
+  const [isRangeExporting, setIsRangeExporting] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     if (!isHotAxleApiConfigured()) {
@@ -141,6 +147,37 @@ export default function HotAxleMonitoringPage() {
   async function handleAcknowledge(id: number | string) {
     const updated = await acknowledgeAlert(id);
     setAlerts((prev) => prev.map((a) => (a.id === id ? updated : a)));
+  }
+
+  async function handleRangeExport(format: "pdf" | "xlsx") {
+    setIsRangeExporting(format);
+    setErrorBanner(null);
+    try {
+      const { data } = await fetchHistory({
+        deviceId: coachNoFilter
+          ? filteredCoaches.find((c) => c.coach_number === coachNoFilter)
+              ?.device_id
+          : undefined,
+        startDate: rangeFrom ? new Date(rangeFrom).toISOString() : undefined,
+        endDate: rangeTo ? new Date(rangeTo).toISOString() : undefined,
+        limit: 5000,
+      });
+      if (data.length === 0) {
+        setErrorBanner("No Hot Axle records found for the selected date range.");
+        return;
+      }
+      if (format === "pdf") {
+        exportHotAxlePdf(data, "Hot Axle Monitoring — Date Range Report");
+      } else {
+        exportHotAxleExcel(data, "hot-axle-range-report");
+      }
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error ? err.message : "Failed to export the date range."
+      );
+    } finally {
+      setIsRangeExporting(null);
+    }
   }
 
   return (
@@ -333,6 +370,55 @@ export default function HotAxleMonitoringPage() {
                 Clear Filters
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Custom Date Range Export */}
+        {!selectedCoach && activeTab !== "alert" && (
+          <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-500 uppercase">
+                From Date
+              </label>
+              <input
+                type="datetime-local"
+                value={rangeFrom}
+                onChange={(e) => setRangeFrom(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-[#1A9DF8] focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-500 uppercase">
+                To Date
+              </label>
+              <input
+                type="datetime-local"
+                value={rangeTo}
+                onChange={(e) => setRangeTo(e.target.value)}
+                className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-[#1A9DF8] focus:bg-white"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => handleRangeExport("pdf")}
+              disabled={isRangeExporting !== null}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-60"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#D32F2F]" />
+              {isRangeExporting === "pdf" ? "Exporting..." : "Export Range PDF"}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRangeExport("xlsx")}
+              disabled={isRangeExporting !== null}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-60"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#4CAF50]" />
+              {isRangeExporting === "xlsx" ? "Exporting..." : "Export Range Excel"}
+            </button>
+            <p className="pb-1.5 text-[11px] text-slate-400">
+              Leave dates empty to export all available history (up to 5,000 records).
+            </p>
           </div>
         )}
 
