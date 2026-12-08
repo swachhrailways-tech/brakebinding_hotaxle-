@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   Flame,
   LayoutGrid,
+  LogOut,
 } from "lucide-react";
 
 export function CornerModuleMenu() {
@@ -18,6 +19,11 @@ export function CornerModuleMenu() {
 
   const isHotAxle = pathname?.startsWith("/hot-axle");
   const isDiagnostics = pathname?.startsWith("/diagnostics");
+
+  function handleLogout() {
+    document.cookie = "sc_auth=; path=/; max-age=0";
+    window.location.href = "/login";
+  }
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -131,6 +137,17 @@ export function CornerModuleMenu() {
               </div>
             </div>
           </Link>
+
+          <div className="my-1.5 border-t border-slate-100" />
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+          >
+            <LogOut className="h-4 w-4" />
+            Logout
+          </button>
         </div>
       )}
     </div>
