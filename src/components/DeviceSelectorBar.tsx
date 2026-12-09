@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Cpu, MapPin, Train, Hash } from "lucide-react";
+import { MapPin, Train, Hash } from "lucide-react";
 import { CoachDevice } from "@/types/pneumatic";
 
 interface DeviceSelectorBarProps {
@@ -44,7 +44,7 @@ export function DeviceSelectorBar({
             ) : (
               coaches.map((c) => (
                 <option key={c.deviceId} value={c.deviceId}>
-                  {c.coachNo} — Train {c.trainNo} ({c.deviceId}) • {c.location}
+                  {c.coachNo} — Train {c.trainNo} • {c.location}
                 </option>
               ))
             )}
@@ -52,7 +52,7 @@ export function DeviceSelectorBar({
         </div>
 
         {/* Metadata Info Pills */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F2A5C]/10 text-[#0F2A5C]">
               <Train className="h-4 w-4" />
@@ -77,20 +77,6 @@ export function DeviceSelectorBar({
               </p>
               <p className="truncate text-sm font-bold text-slate-900">
                 {selected?.coachNo || "—"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
-              <Cpu className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-                Device ID
-              </p>
-              <p className="truncate font-mono text-xs font-bold text-slate-900">
-                {selected?.deviceId || "—"}
               </p>
             </div>
           </div>

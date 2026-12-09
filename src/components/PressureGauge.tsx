@@ -16,14 +16,11 @@ interface PressureGaugeProps {
 
 export function PressureGauge({
   label,
-  shortLabel,
   value,
   maxValue,
   standardValue,
   standardText,
   color,
-  bgTint,
-  borderTint,
 }: PressureGaugeProps) {
   const clamped = Math.max(0, Math.min(value, maxValue));
   const pct = clamped / maxValue;
@@ -53,16 +50,6 @@ export function PressureGauge({
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold tracking-wide text-slate-700">
           {label}
-        </span>
-        <span
-          className="rounded-md px-2 py-0.5 text-[10px] font-bold uppercase"
-          style={{
-            backgroundColor: bgTint,
-            color,
-            border: `1px solid ${borderTint}`,
-          }}
-        >
-          {shortLabel}
         </span>
       </div>
 

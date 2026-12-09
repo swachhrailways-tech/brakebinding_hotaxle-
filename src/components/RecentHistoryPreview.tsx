@@ -33,9 +33,6 @@ export function RecentHistoryPreview({
             <h3 className="font-[family-name:var(--font-poppins)] text-sm font-bold text-slate-900">
               Recent Pneumatic Log History
             </h3>
-            <p className="text-[11px] text-slate-500">
-              Latest telemetry packets from AWS Lambda / firmware device
-            </p>
           </div>
         </div>
 

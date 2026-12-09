@@ -37,12 +37,7 @@ export function HeaderBar({
             <TrainFront className="h-5 w-5 text-[#1A9DF8]" />
           </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-md bg-[#0F2A5C]/10 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-[#0F2A5C] uppercase">
-                Smart Coach • Brake Binding
-              </span>
-            </div>
-            <h1 className="mt-0.5 font-[family-name:var(--font-poppins)] text-base font-bold tracking-tight text-[#0F2A5C] sm:text-lg">
+            <h1 className="font-[family-name:var(--font-poppins)] text-base font-bold tracking-tight text-[#0F2A5C] sm:text-lg">
               PNEUMATIC MONITOR — INDIAN RAILWAYS
             </h1>
           </div>

@@ -235,9 +235,6 @@ export default function HotAxleMonitoringPage() {
                   Hot Axle Monitoring
                 </h1>
               </div>
-              <p className="text-xs text-slate-500">
-                Indian Railways Smart Coach — 8-Axle Temperature &amp; Alerting System
-              </p>
             </div>
           </div>
 

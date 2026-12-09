@@ -84,9 +84,6 @@ export function PressureStatusChart({
             <h3 className="font-[family-name:var(--font-poppins)] text-base font-bold text-slate-900">
               Pressure Status Engine
             </h3>
-            <p className="text-xs text-slate-500">
-              Multi-line pneumatic telemetry (kg/cm²) over time (IST)
-            </p>
           </div>
         </div>
 

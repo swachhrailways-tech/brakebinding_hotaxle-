@@ -13,7 +13,9 @@ import {
   AlertOctagon,
   ChevronLeft,
   ChevronRight,
+  Download,
   FileSpreadsheet,
+  FileText,
   FilterX,
   History,
   Radio,
@@ -32,6 +34,10 @@ import {
   exportActiveFaultsExcel,
   exportLogHistoryExcel,
 } from "@/lib/exportExcel";
+import {
+  exportActiveFaultsPdf,
+  exportLogHistoryPdf,
+} from "@/lib/exportPdf";
 import { ActiveFault, CoachDevice, PneumaticReading } from "@/types/pneumatic";
 import { HeaderBar } from "@/components/HeaderBar";
 import { ExportDateRangeModal } from "@/components/ExportDateRangeModal";
@@ -270,6 +276,29 @@ function DiagnosticsContent() {
     }
   };
 
+  const handlePdfDownload = async (type: "history" | "faults") => {
+    setIsExporting(`pdf-${type}`);
+    setErrorBanner(null);
+    try {
+      const filters = {
+        deviceId: deviceId || undefined,
+        fromDate: fromDate ? new Date(fromDate).toISOString() : undefined,
+        toDate: toDate ? new Date(toDate).toISOString() : undefined,
+      };
+      if (type === "history") {
+        exportLogHistoryPdf(filteredReadings, filters);
+      } else {
+        exportActiveFaultsPdf(filteredFaults, filters);
+      }
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error ? err.message : "Failed to download PDF report."
+      );
+    } finally {
+      setIsExporting(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F9FAFC]">
       <HeaderBar
@@ -343,13 +372,19 @@ function DiagnosticsContent() {
             <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F2A5C]">
               Pneumatic Log History &amp; Active Faults Reports
             </h2>
-            <p className="text-xs text-slate-500">
-              Inspect live &amp; historical brake binding telemetry, filter by
-              device, and export a chosen date range as Excel or CSV.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handlePdfDownload("history")}
+              disabled={isExporting === "pdf-history" || filteredReadings.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2A5C] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d] disabled:opacity-50"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#1A9DF8]" />
+              {isExporting === "pdf-history" ? "Exporting..." : "Log History PDF"}
+            </button>
+
             <button
               type="button"
               onClick={() => setExportModal({ type: "history", format: "xlsx" })}
@@ -366,6 +401,16 @@ function DiagnosticsContent() {
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />
               Log History CSV
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handlePdfDownload("faults")}
+              disabled={isExporting === "pdf-faults" || filteredFaults.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {isExporting === "pdf-faults" ? "Exporting..." : "Active Faults PDF"}
             </button>
 
             <button

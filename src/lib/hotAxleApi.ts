@@ -93,7 +93,7 @@ function mapRowToHotAxleCoach(row: TelemetryRow): HotAxleCoach {
     coach_type: "LHB",
     owning_rly: "WR",
     train_no: "TEST-TRAIN-01",
-    division: "TEST",
+    division: "Ahmedabad",
     a11_temp: axles[0].temp,
     a12_temp: axles[1].temp,
     a21_temp: axles[2].temp,

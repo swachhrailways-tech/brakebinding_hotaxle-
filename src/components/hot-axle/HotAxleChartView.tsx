@@ -59,9 +59,6 @@ export function HotAxleChartView({ coaches, onSelectCoach }: HotAxleChartViewPro
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h3 className="text-base font-bold text-slate-900">Temperature Trends</h3>
-            <p className="text-xs text-slate-500">
-              Peak axle temperature per coach (scale: maxTemp / 100°C)
-            </p>
           </div>
           <div className="flex items-center gap-1.5">
             {([7, 15, 30] as const).map((d) => (
