@@ -19,6 +19,7 @@ import {
 import { HeaderBar } from "@/components/HeaderBar";
 import { DeviceSelectorBar } from "@/components/DeviceSelectorBar";
 import { HeroStatusBanner } from "@/components/HeroStatusBanner";
+import { useTelemetryRealtime } from "@/lib/useTelemetryRealtime";
 import { GaugesGrid } from "@/components/GaugesGrid";
 import { PressureStatusChart } from "@/components/PressureStatusChart";
 import { DiagnosticFlagsGrid } from "@/components/DiagnosticFlagsGrid";
@@ -140,14 +141,14 @@ export default function PneumaticDashboardPage() {
     fetchTelemetry();
   }, [fetchTelemetry]);
 
-  // 15-second auto-refresh
-  useEffect(() => {
-    if (!autoRefresh || !selectedDeviceId) return;
-    const timer = setInterval(() => {
-      fetchTelemetry();
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [autoRefresh, selectedDeviceId, fetchTelemetry]);
+  // Supabase Realtime (INSERT) + visibility-aware 60s fallback
+  useTelemetryRealtime({
+    topicType: "brake_binding",
+    deviceId: selectedDeviceId || undefined,
+    enabled: autoRefresh && Boolean(selectedDeviceId),
+    fallbackIntervalMs: 60000,
+    onRefresh: fetchTelemetry,
+  });
 
   const latestReading = useMemo(() => {
     if (readings.length === 0) return null;

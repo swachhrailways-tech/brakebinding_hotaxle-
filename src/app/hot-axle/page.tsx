@@ -30,6 +30,7 @@ import {
 import { MobileSidebarButton } from "@/components/AppShell";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useNotifications } from "@/lib/notifications";
+import { useTelemetryRealtime } from "@/lib/useTelemetryRealtime";
 import { CoachCard } from "@/components/hot-axle/CoachCard";
 import { CoachDetailView } from "@/components/hot-axle/CoachDetailView";
 import { HotAxleChartView } from "@/components/hot-axle/HotAxleChartView";
@@ -133,9 +134,15 @@ export default function HotAxleMonitoringPage() {
 
   useEffect(() => {
     loadAll();
-    const timer = setInterval(loadAll, 15000);
-    return () => clearInterval(timer);
   }, [loadAll]);
+
+  // Supabase Realtime (INSERT) + visibility-aware 60s fallback
+  useTelemetryRealtime({
+    topicType: "hot_axle",
+    enabled: true,
+    fallbackIntervalMs: 60000,
+    onRefresh: loadAll,
+  });
 
   // Cascading options
   const availableCoachTypes = useMemo(() => {

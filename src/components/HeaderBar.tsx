@@ -40,7 +40,7 @@ export function HeaderBar({
             <button
               type="button"
               onClick={onToggleAutoRefresh}
-              title="Toggle automatic 15-second live polling"
+              title="Toggle live Realtime sync & 60s fallback polling"
               className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                 autoRefresh
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
@@ -53,10 +53,10 @@ export function HeaderBar({
                 }`}
               />
               <span className="hidden sm:inline">
-                Auto-Refresh (15s): {autoRefresh ? "ON" : "OFF"}
+                Live Sync: {autoRefresh ? "ON" : "OFF"}
               </span>
               <span className="sm:hidden">
-                15s: {autoRefresh ? "ON" : "OFF"}
+                Live: {autoRefresh ? "ON" : "OFF"}
               </span>
             </button>
           )}
