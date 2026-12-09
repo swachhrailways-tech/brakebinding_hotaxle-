@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BatteryCharging, Clock, TrainFront } from "lucide-react";
+import { Clock, TrainFront } from "lucide-react";
 import { HotAxleCoach, HotAxleStatus } from "@/types/hotAxle";
 import { RadialTempGauge } from "./RadialTempGauge";
 
@@ -30,13 +30,6 @@ export function CoachCard({ coach, sequenceNumber, onSelect }: CoachCardProps) {
     second: "2-digit",
     hour12: true,
   });
-
-  const batteryColor =
-    coach.battery_status === "Low"
-      ? "text-[#D32F2F]"
-      : coach.battery_status === "High"
-        ? "text-[#4CAF50]"
-        : "text-[#BE8B22]";
 
   return (
     <button
@@ -70,15 +63,8 @@ export function CoachCard({ coach, sequenceNumber, onSelect }: CoachCardProps) {
         </span>
       </div>
 
-      {/* Battery & Last Seen */}
-      <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500">
-        <div className="flex items-center gap-1.5">
-          <BatteryCharging className={`h-4 w-4 ${batteryColor}`} />
-          <span className="font-semibold text-slate-700">
-            {coach.battery_percentage}%
-          </span>
-          <span className="text-slate-400">({coach.battery_voltage.toFixed(2)}V)</span>
-        </div>
+      {/* Last Seen */}
+      <div className="mt-2.5 flex items-center justify-end text-xs text-slate-500">
         <div className="flex items-center gap-1">
           <Clock className="h-3.5 w-3.5 text-slate-400" />
           <span>{formattedTime}</span>

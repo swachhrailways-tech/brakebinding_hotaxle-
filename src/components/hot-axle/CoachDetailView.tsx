@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
-  BatteryCharging,
   Calendar,
   CheckCircle2,
   Download,
@@ -245,12 +244,6 @@ export function CoachDetailView({ coach, onBack }: CoachDetailViewProps) {
               </div>
               <div className="mt-2 text-2xl font-bold text-slate-900">
                 {axle.temp.toFixed(1)}°C
-              </div>
-              <div className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500">
-                <BatteryCharging className="h-3.5 w-3.5 text-slate-400" />
-                <span>
-                  Battery: {coach.battery_status} ({coach.battery_voltage.toFixed(2)}V)
-                </span>
               </div>
             </button>
           ))}
