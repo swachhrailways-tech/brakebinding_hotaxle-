@@ -299,19 +299,23 @@ export function HotAxleReportsSection({
           <div>
             <div className="flex items-center gap-2 text-[11px] font-bold tracking-widest text-white/80 uppercase">
               <Flame className="h-3.5 w-3.5 text-[#FF9800]" />
-              Hot Axle 8-Axle Telemetry Summary
+              Hot Axle Status
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-3">
               <span className="font-[family-name:var(--font-poppins)] text-xl font-bold sm:text-2xl">
-                {summary.criticalCount > 0
+                {summary.total === 0
+                  ? "NO READINGS YET"
+                  : summary.criticalCount > 0
                   ? `${summary.criticalCount} CRITICAL`
                   : summary.warningCount > 0
                   ? `${summary.warningCount} WARNING`
                   : "ALL AXLES NORMAL"}
               </span>
-              <span className="rounded-lg bg-black/20 px-2.5 py-1 font-mono text-xs font-semibold">
-                Peak Temp: {summary.peakTemp.toFixed(1)}°C
-              </span>
+              {summary.total > 0 && (
+                <span className="rounded-lg bg-black/20 px-2.5 py-1 font-mono text-xs font-semibold">
+                  Peak Temp: {summary.peakTemp.toFixed(1)}°C
+                </span>
+              )}
             </div>
           </div>
 

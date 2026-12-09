@@ -371,22 +371,22 @@ function DiagnosticsContent() {
             <div>
               <div className="flex items-center gap-2 text-[11px] font-bold tracking-widest text-white/85 uppercase">
                 <Radio className="h-3.5 w-3.5 animate-pulse" />
-                Brake Binding Live Feed
+                Brake Binding Status
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-3">
                 <span className="font-[family-name:var(--font-poppins)] text-xl font-bold sm:text-2xl">
-                  {latestLive ? latestLive.status.toUpperCase() : "WAITING FOR TELEMETRY"}
+                  {latestLive ? latestLive.status.toUpperCase() : "NO READINGS YET"}
                 </span>
                 {latestLive && (
                   <span className="rounded-lg bg-black/20 px-2.5 py-1 font-mono text-xs font-semibold">
-                    {latestLive.deviceId} • Coach {latestLive.coachNo}
+                    Coach {latestLive.coachNo}
                   </span>
                 )}
               </div>
               <p className="mt-1 text-xs text-white/85">
                 {latestLive
                   ? `Last Updated: ${formatIST(latestLive.timestamp)}`
-                  : "Waiting for live readings from AWS Lambda..."}
+                  : "No sensor readings for the selected date range."}
               </p>
             </div>
 
