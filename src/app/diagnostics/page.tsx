@@ -332,7 +332,6 @@ function DiagnosticsContent() {
         isRefreshing={isLoading}
         autoRefresh={autoRefresh}
         onToggleAutoRefresh={() => setAutoRefresh((v) => !v)}
-        liveDashboardHref={reportModule === "hot-axle" ? "/hot-axle" : "/"}
       />
 
       <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">

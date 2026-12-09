@@ -1,15 +1,8 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  Activity,
-  FileSpreadsheet,
-  RefreshCw,
-  TrainFront,
-} from "lucide-react";
-import { CornerModuleMenu } from "@/components/CornerModuleMenu";
+import { RefreshCw, TrainFront } from "lucide-react";
+import { MobileSidebarButton } from "@/components/AppShell";
 import { NotificationBell } from "@/components/NotificationBell";
 
 interface HeaderBarProps {
@@ -17,7 +10,6 @@ interface HeaderBarProps {
   isRefreshing?: boolean;
   autoRefresh?: boolean;
   onToggleAutoRefresh?: () => void;
-  liveDashboardHref?: string;
 }
 
 export function HeaderBar({
@@ -25,17 +17,13 @@ export function HeaderBar({
   isRefreshing = false,
   autoRefresh = true,
   onToggleAutoRefresh,
-  liveDashboardHref = "/",
 }: HeaderBarProps) {
-  const pathname = usePathname();
-  const isDiagnostics =
-    pathname?.startsWith("/diagnostics") || pathname?.startsWith("/reports");
-
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Brand & Title */}
         <div className="flex items-center gap-3">
+          <MobileSidebarButton />
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F2A5C] text-white shadow-sm">
             <TrainFront className="h-5 w-5 text-[#1A9DF8]" />
           </div>
@@ -84,27 +72,7 @@ export function HeaderBar({
             </button>
           )}
 
-          {isDiagnostics ? (
-            <Link
-              href={liveDashboardHref}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2A5C] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d]"
-            >
-              <Activity className="h-3.5 w-3.5 text-[#1A9DF8]" />
-              Live Dashboard
-            </Link>
-          ) : (
-            <Link
-              href="/diagnostics"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2A5C] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d]"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-[#1A9DF8]" />
-              Reports
-            </Link>
-          )}
-
           <NotificationBell />
-
-          <CornerModuleMenu />
         </div>
       </div>
     </header>
