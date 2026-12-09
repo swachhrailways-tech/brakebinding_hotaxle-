@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { ActiveFault, PneumaticReading } from "@/types/pneumatic";
+import { HotAxleAlert, HotAxleCoach } from "@/types/hotAxle";
 import { formatIST } from "./constants";
 
 export interface PdfFilterSummary {
@@ -198,4 +199,140 @@ export function exportActiveFaultsPdf(
   addPageFooters(doc);
   const dateTag = new Date().toISOString().slice(0, 10);
   doc.save(`pneumatic-active-faults-${dateTag}.pdf`);
+}
+
+export function exportHotAxleHistoryPdf(
+  rows: HotAxleCoach[],
+  filters?: PdfFilterSummary
+): void {
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const startY = addReportHeader(
+    doc,
+    "Hot Axle 8-Axle Temperature History Report",
+    rows.length,
+    filters
+  );
+
+  const body = rows.map((c, idx) => [
+    idx + 1,
+    formatIST(c.timestamp),
+    c.coach_number || "—",
+    c.train_no || "—",
+    c.alert_status || "Good",
+    c.maxTemp.toFixed(1),
+    c.a11_temp.toFixed(1),
+    c.a12_temp.toFixed(1),
+    c.a21_temp.toFixed(1),
+    c.a22_temp.toFixed(1),
+    c.a31_temp.toFixed(1),
+    c.a32_temp.toFixed(1),
+    c.a41_temp.toFixed(1),
+    c.a42_temp.toFixed(1),
+  ]);
+
+  autoTable(doc, {
+    startY,
+    head: [
+      [
+        "SR",
+        "TIMESTAMP (IST)",
+        "COACH",
+        "TRAIN",
+        "STATUS",
+        "MAX (°C)",
+        "A11",
+        "A12",
+        "A21",
+        "A22",
+        "A31",
+        "A32",
+        "A41",
+        "A42",
+      ],
+    ],
+    body,
+    styles: {
+      fontSize: 7.5,
+      cellPadding: 1.8,
+      textColor: [30, 41, 59],
+    },
+    headStyles: {
+      fillColor: [15, 42, 92],
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    margin: { left: 10, right: 10, bottom: 14 },
+  });
+
+  addPageFooters(doc);
+  const dateTag = new Date().toISOString().slice(0, 10);
+  doc.save(`hot-axle-history-${dateTag}.pdf`);
+}
+
+export function exportHotAxleAlertsPdf(
+  rows: HotAxleAlert[],
+  filters?: PdfFilterSummary
+): void {
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const startY = addReportHeader(
+    doc,
+    "Hot Axle Alerts Report",
+    rows.length,
+    filters
+  );
+
+  const body = rows.map((a, idx) => [
+    idx + 1,
+    formatIST(a.created_at),
+    a.coach_number || "—",
+    a.train_no || "—",
+    a.axle_label || "—",
+    a.max_temp.toFixed(1),
+    a.severity,
+    a.message || "—",
+    a.acknowledged ? "Yes" : "No",
+  ]);
+
+  autoTable(doc, {
+    startY,
+    head: [
+      [
+        "SR",
+        "TIMESTAMP (IST)",
+        "COACH",
+        "TRAIN",
+        "AXLE",
+        "MAX (°C)",
+        "SEVERITY",
+        "EVENT MESSAGE",
+        "ACK",
+      ],
+    ],
+    body,
+    styles: {
+      fontSize: 8,
+      cellPadding: 2,
+      textColor: [30, 41, 59],
+    },
+    headStyles: {
+      fillColor: [185, 28, 28],
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+    },
+    alternateRowStyles: {
+      fillColor: [254, 242, 242],
+    },
+    columnStyles: {
+      0: { cellWidth: 12 },
+      7: { cellWidth: 85 },
+    },
+    margin: { left: 10, right: 10, bottom: 14 },
+  });
+
+  addPageFooters(doc);
+  const dateTag = new Date().toISOString().slice(0, 10);
+  doc.save(`hot-axle-alerts-${dateTag}.pdf`);
 }

@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  Activity,
   AlertCircle,
   AlertOctagon,
   ChevronLeft,
@@ -17,6 +18,7 @@ import {
   FileSpreadsheet,
   FileText,
   FilterX,
+  Flame,
   History,
   Radio,
   Search,
@@ -41,6 +43,7 @@ import {
 import { ActiveFault, CoachDevice, PneumaticReading } from "@/types/pneumatic";
 import { HeaderBar } from "@/components/HeaderBar";
 import { ExportDateRangeModal } from "@/components/ExportDateRangeModal";
+import { HotAxleReportsSection } from "@/components/HotAxleReportsSection";
 
 const PAGE_SIZE = 25;
 
@@ -54,10 +57,27 @@ function dayEndIso(dateOnly: string): string {
 
 function DiagnosticsContent() {
   const searchParams = useSearchParams();
+  const initialModule =
+    searchParams?.get("module") === "hot-axle" ? "hot-axle" : "brake-binding";
   const initialTab =
     searchParams?.get("tab") === "faults" ? "faults" : "history";
 
+  const [reportModule, setReportModule] = useState<"brake-binding" | "hot-axle">(
+    initialModule
+  );
+  const [hotAxleRefreshTick, setHotAxleRefreshTick] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<"history" | "faults">(initialTab);
+
+  useEffect(() => {
+    const mod = searchParams?.get("module");
+    if (mod === "hot-axle" || mod === "brake-binding") {
+      setReportModule(mod);
+    }
+    const tab = searchParams?.get("tab");
+    if (tab === "faults" || tab === "history") {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
   const [coaches, setCoaches] = useState<CoachDevice[]>([]);
   const [deviceId, setDeviceId] = useState<string>("");
   const [fromDate, setFromDate] = useState<string>("");
@@ -302,13 +322,62 @@ function DiagnosticsContent() {
   return (
     <div className="min-h-screen bg-[#F9FAFC]">
       <HeaderBar
-        onRefresh={fetchData}
+        onRefresh={() => {
+          if (reportModule === "hot-axle") {
+            setHotAxleRefreshTick((t) => t + 1);
+          } else {
+            fetchData();
+          }
+        }}
         isRefreshing={isLoading}
         autoRefresh={autoRefresh}
         onToggleAutoRefresh={() => setAutoRefresh((v) => !v)}
       />
 
       <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">
+        {/* Unified Reports Module Switcher */}
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setReportModule("brake-binding")}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                reportModule === "brake-binding"
+                  ? "bg-[#0F2A5C] text-white shadow-xs"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              <Activity className="h-4 w-4 text-[#1A9DF8]" />
+              Brake Binding Reports
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReportModule("hot-axle")}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                reportModule === "hot-axle"
+                  ? "bg-[#0F2A5C] text-white shadow-xs"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              <Flame className="h-4 w-4 text-[#FF9800]" />
+              Hot Axle Reports
+            </button>
+          </div>
+          <span className="text-xs font-medium text-slate-500">
+            {reportModule === "brake-binding"
+              ? "Showing Brake Binding pneumatic telemetry & fault reports"
+              : "Showing Hot Axle 8-axle temperature & alert reports"}
+          </span>
+        </section>
+
+        {reportModule === "hot-axle" ? (
+          <HotAxleReportsSection
+            autoRefresh={autoRefresh}
+            refreshTrigger={hotAxleRefreshTick}
+          />
+        ) : (
+          <>
         {errorBanner && (
           <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-700">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -738,6 +807,8 @@ function DiagnosticsContent() {
             </div>
           )}
         </section>
+          </>
+        )}
       </main>
     </div>
   );

@@ -18,7 +18,8 @@ export function CornerModuleMenu() {
   const menuRef = useRef<HTMLDivElement>(null);
 
   const isHotAxle = pathname?.startsWith("/hot-axle");
-  const isDiagnostics = pathname?.startsWith("/diagnostics");
+  const isDiagnostics =
+    pathname?.startsWith("/diagnostics") || pathname?.startsWith("/reports");
 
   function handleLogout() {
     document.cookie = "sc_auth=; path=/; max-age=0";
@@ -45,7 +46,7 @@ export function CornerModuleMenu() {
         <LayoutGrid className="h-3.5 w-3.5 text-[#1A9DF8]" />
         <span>Reports Menu</span>
         <span className="rounded-md bg-[#0F2A5C]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#0F2A5C]">
-          {isHotAxle ? "Hot Axle" : "Brake Binding"}
+          {isHotAxle ? "Hot Axle" : isDiagnostics ? "Reports" : "Brake Binding"}
         </span>
         <ChevronDown
           className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
@@ -101,13 +102,13 @@ export function CornerModuleMenu() {
               }`}
             />
             <div>
-              <div>Brake Binding — Reports</div>
+              <div>Reports</div>
               <div
                 className={`text-[10px] font-normal ${
                   isDiagnostics ? "text-slate-200" : "text-slate-400"
                 }`}
               >
-                History &amp; Excel diagnostics
+                Brake Binding &amp; Hot Axle exports
               </div>
             </div>
           </Link>

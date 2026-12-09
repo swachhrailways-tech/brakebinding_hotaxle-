@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import { HotAxleCoach } from "@/types/hotAxle";
+import { HotAxleAlert, HotAxleCoach } from "@/types/hotAxle";
 
 export function exportHotAxleExcel(coaches: HotAxleCoach[], filenamePrefix = "hot-axle-report") {
   const rows = coaches.map((c, idx) => ({
@@ -62,4 +62,32 @@ export function exportHotAxleCsv(coaches: HotAxleCoach[], filenamePrefix = "hot-
   a.download = `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+export function exportHotAxleAlertsExcel(
+  alerts: HotAxleAlert[],
+  format: "xlsx" | "csv" = "xlsx",
+  filenamePrefix = "hot-axle-alerts"
+): void {
+  const rows = alerts.map((a, idx) => ({
+    "#": idx + 1,
+    Timestamp: new Date(a.created_at).toLocaleString(),
+    "Device ID": a.device_id,
+    "Train No": a.train_no,
+    "Coach No": a.coach_number,
+    Axle: a.axle_label,
+    "Max Temp (°C)": a.max_temp.toFixed(1),
+    Severity: a.severity,
+    Title: a.title,
+    Message: a.message,
+    Acknowledged: a.acknowledged ? "Yes" : "No",
+  }));
+
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Hot Axle Alerts");
+  const dateTag = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(workbook, `${filenamePrefix}-${dateTag}.${format}`, {
+    bookType: format,
+  });
 }

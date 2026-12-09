@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   AlertCircle,
@@ -251,23 +252,13 @@ export default function HotAxleMonitoringPage() {
               Refresh
             </button>
 
-            <button
-              type="button"
-              onClick={() => setExportModal("xlsx")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
+            <Link
+              href="/diagnostics?module=hot-axle"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2A5C] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d]"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-[#4CAF50]" />
-              Export Excel
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setExportModal("csv")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-[#4CAF50]" />
-              Export CSV
-            </button>
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#1A9DF8]" />
+              Reports
+            </Link>
 
             <NotificationBell />
 
