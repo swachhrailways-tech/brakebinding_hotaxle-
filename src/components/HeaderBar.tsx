@@ -17,6 +17,7 @@ interface HeaderBarProps {
   isRefreshing?: boolean;
   autoRefresh?: boolean;
   onToggleAutoRefresh?: () => void;
+  liveDashboardHref?: string;
 }
 
 export function HeaderBar({
@@ -24,6 +25,7 @@ export function HeaderBar({
   isRefreshing = false,
   autoRefresh = true,
   onToggleAutoRefresh,
+  liveDashboardHref = "/",
 }: HeaderBarProps) {
   const pathname = usePathname();
   const isDiagnostics =
@@ -84,7 +86,7 @@ export function HeaderBar({
 
           {isDiagnostics ? (
             <Link
-              href="/"
+              href={liveDashboardHref}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F2A5C] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d]"
             >
               <Activity className="h-3.5 w-3.5 text-[#1A9DF8]" />

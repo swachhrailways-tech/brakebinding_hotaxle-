@@ -332,6 +332,7 @@ function DiagnosticsContent() {
         isRefreshing={isLoading}
         autoRefresh={autoRefresh}
         onToggleAutoRefresh={() => setAutoRefresh((v) => !v)}
+        liveDashboardHref={reportModule === "hot-axle" ? "/hot-axle" : "/"}
       />
 
       <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">
@@ -443,62 +444,72 @@ function DiagnosticsContent() {
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handlePdfDownload("history")}
-              disabled={isExporting === "pdf-history" || filteredReadings.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2A5C] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d] disabled:opacity-50"
-            >
-              <FileText className="h-3.5 w-3.5 text-[#1A9DF8]" />
-              {isExporting === "pdf-history" ? "Exporting..." : "Log History PDF"}
-            </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-1.5">
+              <span className="px-2 text-[11px] font-bold tracking-wide text-slate-500 uppercase">
+                Log History
+              </span>
+              <button
+                type="button"
+                onClick={() => handlePdfDownload("history")}
+                disabled={isExporting === "pdf-history" || filteredReadings.length === 0}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0F2A5C] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d] disabled:opacity-50"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#1A9DF8]" />
+                {isExporting === "pdf-history" ? "Exporting..." : "PDF"}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setExportModal({ type: "history", format: "xlsx" })}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              Log History Excel
-            </button>
+              <button
+                type="button"
+                onClick={() => setExportModal({ type: "history", format: "xlsx" })}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                Excel
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setExportModal({ type: "history", format: "csv" })}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              Log History CSV
-            </button>
+              <button
+                type="button"
+                onClick={() => setExportModal({ type: "history", format: "csv" })}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                CSV
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => handlePdfDownload("faults")}
-              disabled={isExporting === "pdf-faults" || filteredFaults.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {isExporting === "pdf-faults" ? "Exporting..." : "Active Faults PDF"}
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-red-100 bg-red-50/40 p-1.5">
+              <span className="px-2 text-[11px] font-bold tracking-wide text-red-700 uppercase">
+                Active Faults
+              </span>
+              <button
+                type="button"
+                onClick={() => handlePdfDownload("faults")}
+                disabled={isExporting === "pdf-faults" || filteredFaults.length === 0}
+                className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {isExporting === "pdf-faults" ? "Exporting..." : "PDF"}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setExportModal({ type: "faults", format: "xlsx" })}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              Active Faults Excel
-            </button>
+              <button
+                type="button"
+                onClick={() => setExportModal({ type: "faults", format: "xlsx" })}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                Excel
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setExportModal({ type: "faults", format: "csv" })}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              Active Faults CSV
-            </button>
+              <button
+                type="button"
+                onClick={() => setExportModal({ type: "faults", format: "csv" })}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                CSV
+              </button>
+            </div>
           </div>
         </section>
 

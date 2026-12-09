@@ -222,7 +222,7 @@ export default function HotAxleMonitoringPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-slate-900">
+    <div className="min-h-screen bg-[#F9FAFC] text-slate-900">
       {/* Top Navigation Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -232,8 +232,8 @@ export default function HotAxleMonitoringPage() {
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-[#0F2A5C] sm:text-lg">
-                  Hot Axle Monitoring
+                <h1 className="font-[family-name:var(--font-poppins)] text-base font-bold tracking-tight text-[#0F2A5C] sm:text-lg">
+                  HOT AXLE MONITOR — INDIAN RAILWAYS
                 </h1>
               </div>
             </div>
