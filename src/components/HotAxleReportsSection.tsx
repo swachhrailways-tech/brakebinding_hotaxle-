@@ -6,9 +6,6 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
-  Download,
-  FileSpreadsheet,
-  FileText,
   FilterX,
   Flame,
   History,
@@ -32,6 +29,7 @@ import {
 } from "@/lib/exportPdf";
 import { HotAxleAlert, HotAxleCoach, HotAxleStatus } from "@/types/hotAxle";
 import { ExportDateRangeModal } from "@/components/ExportDateRangeModal";
+import { ReportExportBar } from "@/components/ReportExportBar";
 
 const PAGE_SIZE = 25;
 
@@ -352,97 +350,38 @@ export function HotAxleReportsSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-1.5">
-            <span className="px-2 text-[11px] font-bold tracking-wide text-slate-600 uppercase">
-              History ({filteredHistory.length})
-            </span>
-            <button
-              type="button"
-              onClick={() => handlePdfDownload("history")}
-              disabled={isExporting === "pdf-history" || filteredHistory.length === 0}
-              title={
-                filteredHistory.length === 0
-                  ? "No Hot Axle history records in current filter"
-                  : "Download Hot Axle History PDF"
+        <ReportExportBar
+          isExporting={isExporting !== null}
+          datasets={[
+            {
+              value: "history",
+              label: "Hot Axle History",
+              count: filteredHistory.length,
+              supportsDateRangeForSpreadsheet: true,
+            },
+            {
+              value: "alerts",
+              label: "Hot Axle Alerts",
+              count: filteredAlerts.length,
+              supportsDateRangeForSpreadsheet: false,
+            },
+          ]}
+          onExport={(dataset, format) => {
+            if (dataset === "history") {
+              if (format === "pdf") {
+                handlePdfDownload("history");
+              } else {
+                setExportModal(format);
               }
-              className="inline-flex items-center gap-1 rounded-lg bg-[#0F2A5C] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <FileText className="h-3.5 w-3.5 text-[#1A9DF8]" />
-              {isExporting === "pdf-history" ? "Exporting..." : "PDF"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setExportModal("xlsx")}
-              title="Select date range & export Hot Axle History Excel (.xlsx)"
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              Excel
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setExportModal("csv")}
-              title="Select date range & export Hot Axle History CSV"
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              CSV
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-red-200/80 bg-red-50/50 p-1.5">
-            <span className="px-2 text-[11px] font-bold tracking-wide text-red-700 uppercase">
-              Alerts ({filteredAlerts.length})
-            </span>
-            <button
-              type="button"
-              onClick={() => handlePdfDownload("alerts")}
-              disabled={isExporting === "pdf-alerts" || filteredAlerts.length === 0}
-              title={
-                filteredAlerts.length === 0
-                  ? "No Hot Axle alerts in current filter"
-                  : "Download Hot Axle Alerts PDF"
+            } else {
+              if (format === "pdf") {
+                handlePdfDownload("alerts");
+              } else {
+                exportHotAxleAlertsExcel(filteredAlerts, format);
               }
-              className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {isExporting === "pdf-alerts" ? "Exporting..." : "PDF"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => exportHotAxleAlertsExcel(filteredAlerts, "xlsx")}
-              disabled={filteredAlerts.length === 0}
-              title={
-                filteredAlerts.length === 0
-                  ? "No Hot Axle alerts in current filter"
-                  : "Download Hot Axle Alerts Excel (.xlsx)"
-              }
-              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              Excel
-            </button>
-
-            <button
-              type="button"
-              onClick={() => exportHotAxleAlertsExcel(filteredAlerts, "csv")}
-              disabled={filteredAlerts.length === 0}
-              title={
-                filteredAlerts.length === 0
-                  ? "No Hot Axle alerts in current filter"
-                  : "Download Hot Axle Alerts CSV"
-              }
-              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              CSV
-            </button>
-          </div>
-        </div>
+            }
+          }}
+        />
       </section>
 
       {/* Filters */}

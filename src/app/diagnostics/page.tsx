@@ -14,9 +14,6 @@ import {
   AlertOctagon,
   ChevronLeft,
   ChevronRight,
-  Download,
-  FileSpreadsheet,
-  FileText,
   FilterX,
   Flame,
   History,
@@ -44,6 +41,7 @@ import { ActiveFault, CoachDevice, PneumaticReading } from "@/types/pneumatic";
 import { HeaderBar } from "@/components/HeaderBar";
 import { ExportDateRangeModal } from "@/components/ExportDateRangeModal";
 import { HotAxleReportsSection } from "@/components/HotAxleReportsSection";
+import { ReportExportBar } from "@/components/ReportExportBar";
 
 const PAGE_SIZE = 25;
 
@@ -446,87 +444,31 @@ function DiagnosticsContent() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-1.5">
-              <span className="px-2 text-[11px] font-bold tracking-wide text-slate-600 uppercase">
-                Log History ({filteredReadings.length})
-              </span>
-              <button
-                type="button"
-                onClick={() => handlePdfDownload("history")}
-                disabled={isExporting === "pdf-history" || filteredReadings.length === 0}
-                title={
-                  filteredReadings.length === 0
-                    ? "No log history records in current filter"
-                    : "Download Log History PDF"
-                }
-                className="inline-flex items-center gap-1 rounded-lg bg-[#0F2A5C] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#163a7d] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <FileText className="h-3.5 w-3.5 text-[#1A9DF8]" />
-                {isExporting === "pdf-history" ? "Exporting..." : "PDF"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setExportModal({ type: "history", format: "xlsx" })}
-                title="Select date range & export Log History Excel (.xlsx)"
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5" />
-                Excel
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setExportModal({ type: "history", format: "csv" })}
-                title="Select date range & export Log History CSV"
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5" />
-                CSV
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-red-200/80 bg-red-50/50 p-1.5">
-              <span className="px-2 text-[11px] font-bold tracking-wide text-red-700 uppercase">
-                Active Faults ({filteredFaults.length})
-              </span>
-              <button
-                type="button"
-                onClick={() => handlePdfDownload("faults")}
-                disabled={isExporting === "pdf-faults" || filteredFaults.length === 0}
-                title={
-                  filteredFaults.length === 0
-                    ? "No active faults in current filter"
-                    : "Download Active Faults PDF"
-                }
-                className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Download className="h-3.5 w-3.5" />
-                {isExporting === "pdf-faults" ? "Exporting..." : "PDF"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setExportModal({ type: "faults", format: "xlsx" })}
-                title="Select date range & export Active Faults Excel (.xlsx)"
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5" />
-                Excel
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setExportModal({ type: "faults", format: "csv" })}
-                title="Select date range & export Active Faults CSV"
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5" />
-                CSV
-              </button>
-            </div>
-          </div>
+          <ReportExportBar
+            isExporting={isExporting !== null}
+            datasets={[
+              {
+                value: "history",
+                label: "Log History",
+                count: filteredReadings.length,
+                supportsDateRangeForSpreadsheet: true,
+              },
+              {
+                value: "faults",
+                label: "Active Faults",
+                count: filteredFaults.length,
+                supportsDateRangeForSpreadsheet: true,
+              },
+            ]}
+            onExport={(dataset, format) => {
+              const target = dataset === "faults" ? "faults" : "history";
+              if (format === "pdf") {
+                handlePdfDownload(target);
+              } else {
+                setExportModal({ type: target, format });
+              }
+            }}
+          />
         </section>
 
         {exportModal && (
