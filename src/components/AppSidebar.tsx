@@ -5,25 +5,29 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
-  ChevronLeft,
-  ChevronRight,
   FileSpreadsheet,
   Flame,
   LogOut,
+  Pin,
+  PinOff,
   TrainFront,
   X,
 } from "lucide-react";
 
 interface AppSidebarProps {
-  collapsed: boolean;
-  onToggleCollapse: () => void;
+  pinned: boolean;
+  hovered: boolean;
+  onTogglePin: () => void;
+  onHoverChange: (hovered: boolean) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
 export function AppSidebar({
-  collapsed,
-  onToggleCollapse,
+  pinned,
+  hovered,
+  onTogglePin,
+  onHoverChange,
   mobileOpen,
   onCloseMobile,
 }: AppSidebarProps) {
@@ -32,6 +36,8 @@ export function AppSidebar({
   const isReports =
     pathname?.startsWith("/diagnostics") || pathname?.startsWith("/reports");
   const isBrakeBinding = !isHotAxle && !isReports;
+
+  const isExpanded = pinned || hovered;
 
   function handleLogout() {
     document.cookie = "sc_auth=; path=/; max-age=0";
@@ -69,7 +75,7 @@ export function AppSidebar({
   ];
 
   const sidebarContent = (isMobile: boolean) => {
-    const showLabels = isMobile || !collapsed;
+    const showLabels = isMobile || isExpanded;
     return (
       <div className="flex h-full flex-col justify-between bg-white">
         <div>
@@ -78,7 +84,9 @@ export function AppSidebar({
             <Link
               href="/"
               onClick={onCloseMobile}
-              className="flex items-center gap-2.5 overflow-hidden"
+              className={`flex items-center gap-2.5 overflow-hidden ${
+                !showLabels ? "mx-auto" : ""
+              }`}
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F2A5C] text-white shadow-sm">
                 <TrainFront className="h-5 w-5 text-[#1A9DF8]" />
@@ -105,19 +113,25 @@ export function AppSidebar({
                 <X className="h-4 w-4" />
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                className="rounded-lg border border-slate-200 p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                {collapsed ? (
-                  <ChevronRight className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                )}
-              </button>
+              showLabels && (
+                <button
+                  type="button"
+                  onClick={onTogglePin}
+                  title={pinned ? "Unpin sidebar (collapse on leave)" : "Pin sidebar open"}
+                  aria-label={pinned ? "Unpin sidebar" : "Pin sidebar open"}
+                  className={`rounded-lg border p-1.5 transition ${
+                    pinned
+                      ? "border-[#0F2A5C]/20 bg-[#0F2A5C]/10 text-[#0F2A5C]"
+                      : "border-slate-200 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  }`}
+                >
+                  {pinned ? (
+                    <PinOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Pin className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )
             )}
           </div>
 
@@ -188,10 +202,19 @@ export function AppSidebar({
 
   return (
     <>
-      {/* Desktop Sticky Sidebar */}
+      {/* Desktop Layout Spacer (prevents page content jump on hover) */}
+      <div
+        className={`hidden shrink-0 transition-all duration-200 lg:block ${
+          pinned ? "lg:w-64" : "lg:w-[72px]"
+        }`}
+      />
+
+      {/* Desktop Fixed Hover-Expand Sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-slate-200 bg-white transition-all duration-200 lg:sticky lg:top-0 lg:block lg:h-screen ${
-          collapsed ? "lg:w-20" : "lg:w-64"
+        onMouseEnter={() => onHoverChange(true)}
+        onMouseLeave={() => onHoverChange(false)}
+        className={`hidden border-r border-slate-200 bg-white transition-all duration-200 lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:block ${
+          isExpanded ? "lg:w-64 lg:shadow-xl" : "lg:w-[72px]"
         }`}
       >
         {sidebarContent(false)}

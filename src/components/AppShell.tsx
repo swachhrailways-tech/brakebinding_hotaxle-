@@ -33,7 +33,8 @@ export function MobileSidebarButton() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isLogin = pathname?.startsWith("/login");
@@ -47,8 +48,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     >
       <div className="flex min-h-screen bg-[#F9FAFC]">
         <AppSidebar
-          collapsed={collapsed}
-          onToggleCollapse={() => setCollapsed((c) => !c)}
+          pinned={pinned}
+          hovered={hovered}
+          onTogglePin={() => setPinned((p) => !p)}
+          onHoverChange={setHovered}
           mobileOpen={mobileOpen}
           onCloseMobile={() => setMobileOpen(false)}
         />

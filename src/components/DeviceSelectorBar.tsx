@@ -23,7 +23,7 @@ export function DeviceSelectorBar({
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         {/* Dropdown */}
-        <div className="flex flex-col gap-1.5 sm:min-w-[340px]">
+        <div className="flex w-full flex-col gap-1.5 lg:w-auto lg:min-w-[320px]">
           <label
             htmlFor="coach-device-select"
             className="text-xs font-semibold tracking-wide text-slate-500 uppercase"
@@ -81,7 +81,7 @@ export function DeviceSelectorBar({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
+          <div className="col-span-2 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 sm:col-span-1">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
               <MapPin className="h-4 w-4" />
             </div>

@@ -224,14 +224,14 @@ export default function HotAxleMonitoringPage() {
       {/* Top Navigation Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <MobileSidebarButton />
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F2A5C] text-white shadow-sm">
-              <TrainFront className="h-5 w-5 text-[#1A9DF8]" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F2A5C] text-white shadow-sm lg:hidden">
+              <TrainFront className="h-4 w-4 text-[#1A9DF8]" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-[family-name:var(--font-poppins)] text-base font-bold tracking-tight text-[#0F2A5C] sm:text-lg">
+                <h1 className="truncate font-[family-name:var(--font-poppins)] text-sm font-bold tracking-tight text-[#0F2A5C] sm:text-base lg:text-lg">
                   HOT AXLE MONITOR — INDIAN RAILWAYS
                 </h1>
               </div>
