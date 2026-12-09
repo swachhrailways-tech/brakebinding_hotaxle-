@@ -413,31 +413,6 @@ function DiagnosticsContent() {
           </div>
         </section>
 
-        {/* Top Export Actions & Title */}
-        <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F2A5C]">
-              Pneumatic Log History &amp; Active Faults Reports
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Select From &amp; To dates below and export all matching records as PDF, Excel, or CSV.
-            </p>
-          </div>
-
-          <ReportExportBar
-            isExporting={isExporting}
-            exportProgress={exportProgress}
-            datasets={[
-              { value: "history", label: "Log History" },
-              { value: "faults", label: "Active Faults" },
-            ]}
-            onExport={(dataset, format) => {
-              const target = dataset === "faults" ? "faults" : "history";
-              handleExport(target, format);
-            }}
-          />
-        </section>
-
         {/* Filter Bar */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -539,6 +514,31 @@ function DiagnosticsContent() {
               </button>
             </div>
           </div>
+        </section>
+
+        {/* Export Actions & Title (after date range selection) */}
+        <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="font-[family-name:var(--font-poppins)] text-lg font-bold text-[#0F2A5C]">
+              Pneumatic Log History &amp; Active Faults Reports
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Export all matching records for the selected From &amp; To dates above as PDF, Excel, or CSV.
+            </p>
+          </div>
+
+          <ReportExportBar
+            isExporting={isExporting}
+            exportProgress={exportProgress}
+            datasets={[
+              { value: "history", label: "Log History" },
+              { value: "faults", label: "Active Faults" },
+            ]}
+            onExport={(dataset, format) => {
+              const target = dataset === "faults" ? "faults" : "history";
+              handleExport(target, format);
+            }}
+          />
         </section>
 
         {/* Tabs & Data Table */}
