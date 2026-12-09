@@ -39,19 +39,14 @@ import {
 } from "@/lib/exportPdf";
 import { ActiveFault, CoachDevice, PneumaticReading } from "@/types/pneumatic";
 import { HeaderBar } from "@/components/HeaderBar";
-import { ExportDateRangeModal } from "@/components/ExportDateRangeModal";
 import { HotAxleReportsSection } from "@/components/HotAxleReportsSection";
-import { ReportExportBar } from "@/components/ReportExportBar";
+import {
+  ExportFormat,
+  getPresetDateRange,
+  ReportExportBar,
+} from "@/components/ReportExportBar";
 
 const PAGE_SIZE = 25;
-
-function dayStartIso(dateOnly: string): string {
-  return new Date(`${dateOnly}T00:00:00`).toISOString();
-}
-
-function dayEndIso(dateOnly: string): string {
-  return new Date(`${dateOnly}T23:59:59.999`).toISOString();
-}
 
 function DiagnosticsContent() {
   const searchParams = useSearchParams();
@@ -76,10 +71,11 @@ function DiagnosticsContent() {
       setActiveTab(tab);
     }
   }, [searchParams]);
+  const defaultRange = useMemo(() => getPresetDateRange("today"), []);
   const [coaches, setCoaches] = useState<CoachDevice[]>([]);
   const [deviceId, setDeviceId] = useState<string>("");
-  const [fromDate, setFromDate] = useState<string>("");
-  const [toDate, setToDate] = useState<string>("");
+  const [fromDate, setFromDate] = useState<string>(defaultRange.from);
+  const [toDate, setToDate] = useState<string>(defaultRange.to);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   const [readings, setReadings] = useState<PneumaticReading[]>([]);
@@ -89,12 +85,8 @@ function DiagnosticsContent() {
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const [isExporting, setIsExporting] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState<number>(0);
-  const [exportModal, setExportModal] = useState<{
-    type: "history" | "faults";
-    format: "xlsx" | "csv";
-  } | null>(null);
 
   useEffect(() => {
     getCoachesByLocation()
@@ -198,122 +190,110 @@ function DiagnosticsContent() {
   );
 
   const handleClearFilters = () => {
+    const today = getPresetDateRange("today");
     setDeviceId("");
-    setFromDate("");
-    setToDate("");
+    setFromDate(today.from);
+    setToDate(today.to);
     setSearchQuery("");
     setPage(1);
   };
 
-  const handleExportLogHistory = async (
-    format: "xlsx" | "csv",
-    rangeFrom: string,
-    rangeTo: string
-  ) => {
-    const key = `history-${format}`;
-    setIsExporting(key);
-    setExportProgress(0);
-    setErrorBanner(null);
-    try {
-      const all = await getPneumaticStatusAll(
-        {
-          deviceId: deviceId || undefined,
-          from_date: rangeFrom ? dayStartIso(rangeFrom) : undefined,
-          to_date: rangeTo ? dayEndIso(rangeTo) : undefined,
-        },
-        setExportProgress
-      );
-      const q = searchQuery.trim().toLowerCase();
-      const rows = q
-        ? all.filter(
-            (r) =>
-              r.deviceId.toLowerCase().includes(q) ||
-              r.trainNo.toLowerCase().includes(q) ||
-              r.location.toLowerCase().includes(q) ||
-              r.status.toLowerCase().includes(q) ||
-              (r.brakeFault || "").toLowerCase().includes(q)
-          )
-        : all;
-      if (rows.length === 0) {
-        setErrorBanner("No log history records found for the selected range.");
-        return;
-      }
-      exportLogHistoryExcel(rows, format);
-      setExportModal(null);
-    } catch (err) {
-      setErrorBanner(
-        err instanceof Error ? err.message : "Failed to export log history."
-      );
-    } finally {
-      setIsExporting(null);
-      setExportProgress(0);
-    }
+  const applyPreset = (preset: "today" | "24h" | "7d") => {
+    const range = getPresetDateRange(preset);
+    setFromDate(range.from);
+    setToDate(range.to);
+    setPage(1);
   };
 
-  const handleExportActiveFaults = async (
-    format: "xlsx" | "csv",
-    rangeFrom: string,
-    rangeTo: string
+  const handleExport = async (
+    dataset: "history" | "faults",
+    format: ExportFormat
   ) => {
-    const key = `faults-${format}`;
-    setIsExporting(key);
+    if (!fromDate || !toDate) {
+      setErrorBanner("Please select both From Date and To Date before exporting.");
+      return;
+    }
+
+    setIsExporting(true);
     setExportProgress(0);
     setErrorBanner(null);
-    try {
-      const all = await getActiveFaultsAll(
-        {
-          deviceId: deviceId || undefined,
-          from_date: rangeFrom ? dayStartIso(rangeFrom) : undefined,
-          to_date: rangeTo ? dayEndIso(rangeTo) : undefined,
-        },
-        setExportProgress
-      );
-      const q = searchQuery.trim().toLowerCase();
-      const rows = q
-        ? all.filter(
-            (f) =>
-              f.deviceId.toLowerCase().includes(q) ||
-              f.coachNo.toLowerCase().includes(q) ||
-              f.faultName.toLowerCase().includes(q) ||
-              f.message.toLowerCase().includes(q)
-          )
-        : all;
-      if (rows.length === 0) {
-        setErrorBanner("No active fault records found for the selected range.");
-        return;
-      }
-      exportActiveFaultsExcel(rows, format);
-      setExportModal(null);
-    } catch (err) {
-      setErrorBanner(
-        err instanceof Error ? err.message : "Failed to export active faults."
-      );
-    } finally {
-      setIsExporting(null);
-      setExportProgress(0);
-    }
-  };
 
-  const handlePdfDownload = async (type: "history" | "faults") => {
-    setIsExporting(`pdf-${type}`);
-    setErrorBanner(null);
+    const fromIso = new Date(fromDate).toISOString();
+    const toIso = new Date(toDate).toISOString();
+    const q = searchQuery.trim().toLowerCase();
+
     try {
-      const filters = {
-        deviceId: deviceId || undefined,
-        fromDate: fromDate ? new Date(fromDate).toISOString() : undefined,
-        toDate: toDate ? new Date(toDate).toISOString() : undefined,
-      };
-      if (type === "history") {
-        exportLogHistoryPdf(filteredReadings, filters);
+      if (dataset === "history") {
+        const all = await getPneumaticStatusAll(
+          {
+            deviceId: deviceId || undefined,
+            from_date: fromIso,
+            to_date: toIso,
+          },
+          setExportProgress
+        );
+        const rows = q
+          ? all.filter(
+              (r) =>
+                r.deviceId.toLowerCase().includes(q) ||
+                r.trainNo.toLowerCase().includes(q) ||
+                r.location.toLowerCase().includes(q) ||
+                r.status.toLowerCase().includes(q) ||
+                (r.brakeFault || "").toLowerCase().includes(q)
+            )
+          : all;
+        if (rows.length === 0) {
+          setErrorBanner("No log history records found for the selected date range.");
+          return;
+        }
+        if (format === "pdf") {
+          exportLogHistoryPdf(rows, {
+            deviceId: deviceId || undefined,
+            fromDate: fromIso,
+            toDate: toIso,
+          });
+        } else {
+          exportLogHistoryExcel(rows, format);
+        }
       } else {
-        exportActiveFaultsPdf(filteredFaults, filters);
+        const all = await getActiveFaultsAll(
+          {
+            deviceId: deviceId || undefined,
+            from_date: fromIso,
+            to_date: toIso,
+          },
+          setExportProgress
+        );
+        const rows = q
+          ? all.filter(
+              (f) =>
+                f.deviceId.toLowerCase().includes(q) ||
+                f.coachNo.toLowerCase().includes(q) ||
+                f.faultName.toLowerCase().includes(q) ||
+                f.message.toLowerCase().includes(q)
+            )
+          : all;
+        if (rows.length === 0) {
+          setErrorBanner("No active fault records found for the selected date range.");
+          return;
+        }
+        if (format === "pdf") {
+          exportActiveFaultsPdf(rows, {
+            deviceId: deviceId || undefined,
+            fromDate: fromIso,
+            toDate: toIso,
+          });
+        } else {
+          exportActiveFaultsExcel(rows, format);
+        }
       }
     } catch (err) {
       setErrorBanner(
-        err instanceof Error ? err.message : "Failed to download PDF report."
+        err instanceof Error ? err.message : "Failed to export report."
       );
     } finally {
-      setIsExporting(null);
+      setIsExporting(false);
+      setExportProgress(0);
     }
   };
 
@@ -440,57 +420,52 @@ function DiagnosticsContent() {
               Pneumatic Log History &amp; Active Faults Reports
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              PDF exports the current filtered table; Excel &amp; CSV let you pick a custom date range.
+              Select From &amp; To dates below and export all matching records as PDF, Excel, or CSV.
             </p>
           </div>
 
           <ReportExportBar
-            isExporting={isExporting !== null}
+            isExporting={isExporting}
+            exportProgress={exportProgress}
             datasets={[
-              {
-                value: "history",
-                label: "Log History",
-                count: filteredReadings.length,
-                supportsDateRangeForSpreadsheet: true,
-              },
-              {
-                value: "faults",
-                label: "Active Faults",
-                count: filteredFaults.length,
-                supportsDateRangeForSpreadsheet: true,
-              },
+              { value: "history", label: "Log History" },
+              { value: "faults", label: "Active Faults" },
             ]}
             onExport={(dataset, format) => {
               const target = dataset === "faults" ? "faults" : "history";
-              if (format === "pdf") {
-                handlePdfDownload(target);
-              } else {
-                setExportModal({ type: target, format });
-              }
+              handleExport(target, format);
             }}
           />
         </section>
 
-        {exportModal && (
-          <ExportDateRangeModal
-            title={
-              exportModal.type === "history"
-                ? `Export Log History (${exportModal.format.toUpperCase()})`
-                : `Export Active Faults (${exportModal.format.toUpperCase()})`
-            }
-            isExporting={isExporting !== null}
-            progress={exportProgress}
-            onClose={() => setExportModal(null)}
-            onExport={(rangeFrom, rangeTo) =>
-              exportModal.type === "history"
-                ? handleExportLogHistory(exportModal.format, rangeFrom, rangeTo)
-                : handleExportActiveFaults(exportModal.format, rangeFrom, rangeTo)
-            }
-          />
-        )}
-
         {/* Filter Bar */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+              Quick Range:
+            </span>
+            <button
+              type="button"
+              onClick={() => applyPreset("today")}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset("24h")}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Last 24h
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset("7d")}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Last 7 Days
+            </button>
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-slate-500 uppercase">

@@ -28,18 +28,13 @@ import {
   exportHotAxleHistoryPdf,
 } from "@/lib/exportPdf";
 import { HotAxleAlert, HotAxleCoach, HotAxleStatus } from "@/types/hotAxle";
-import { ExportDateRangeModal } from "@/components/ExportDateRangeModal";
-import { ReportExportBar } from "@/components/ReportExportBar";
+import {
+  ExportFormat,
+  getPresetDateRange,
+  ReportExportBar,
+} from "@/components/ReportExportBar";
 
 const PAGE_SIZE = 25;
-
-function dayStartIso(dateOnly: string): string {
-  return new Date(`${dateOnly}T00:00:00`).toISOString();
-}
-
-function dayEndIso(dateOnly: string): string {
-  return new Date(`${dateOnly}T23:59:59.999`).toISOString();
-}
 
 function statusBadgeClass(status: HotAxleStatus): string {
   if (status === "Critical") {
@@ -60,22 +55,22 @@ export function HotAxleReportsSection({
   autoRefresh,
   refreshTrigger,
 }: HotAxleReportsSectionProps) {
+  const defaultRange = useMemo(() => getPresetDateRange("today"), []);
   const [activeTab, setActiveTab] = useState<"history" | "alerts">("history");
   const [deviceOptions, setDeviceOptions] = useState<string[]>([]);
   const [deviceId, setDeviceId] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | HotAxleStatus>("ALL");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [fromDate, setFromDate] = useState(defaultRange.from);
+  const [toDate, setToDate] = useState(defaultRange.to);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [historyRows, setHistoryRows] = useState<HotAxleCoach[]>([]);
   const [alerts, setAlerts] = useState<HotAxleAlert[]>([]);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
-  const [isExporting, setIsExporting] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const [exportModal, setExportModal] = useState<"xlsx" | "csv" | null>(null);
 
   useEffect(() => {
     fetchFilters()
@@ -194,83 +189,97 @@ export function HotAxleReportsSection({
   }, [filteredHistory]);
 
   const handleClearFilters = () => {
+    const today = getPresetDateRange("today");
     setDeviceId("");
     setStatusFilter("ALL");
-    setFromDate("");
-    setToDate("");
+    setFromDate(today.from);
+    setToDate(today.to);
     setSearchQuery("");
     setPage(1);
   };
 
-  const handlePdfDownload = (type: "history" | "alerts") => {
-    setIsExporting(`pdf-${type}`);
-    setErrorBanner(null);
-    try {
-      const filters = {
-        deviceId: deviceId || undefined,
-        fromDate: fromDate ? new Date(fromDate).toISOString() : undefined,
-        toDate: toDate ? new Date(toDate).toISOString() : undefined,
-      };
-      if (type === "history") {
-        exportHotAxleHistoryPdf(filteredHistory, filters);
-      } else {
-        exportHotAxleAlertsPdf(filteredAlerts, filters);
-      }
-    } catch (err) {
-      setErrorBanner(
-        err instanceof Error ? err.message : "Failed to generate Hot Axle PDF."
-      );
-    } finally {
-      setIsExporting(null);
-    }
+  const applyPreset = (preset: "today" | "24h" | "7d") => {
+    const range = getPresetDateRange(preset);
+    setFromDate(range.from);
+    setToDate(range.to);
+    setPage(1);
   };
 
-  const handleRangeHistoryExport = async (
-    format: "xlsx" | "csv",
-    rangeFrom: string,
-    rangeTo: string
+  const handleExport = async (
+    dataset: "history" | "alerts",
+    format: ExportFormat
   ) => {
-    setIsExporting(`history-${format}`);
+    if (!fromDate || !toDate) {
+      setErrorBanner("Please select both From Date and To Date before exporting.");
+      return;
+    }
+
+    setIsExporting(true);
     setExportProgress(0);
     setErrorBanner(null);
+
+    const fromIso = new Date(fromDate).toISOString();
+    const toIso = new Date(toDate).toISOString();
+
     try {
-      const all = await fetchHistoryAll(
-        {
-          deviceId: deviceId || undefined,
-          startDate: rangeFrom ? dayStartIso(rangeFrom) : undefined,
-          endDate: rangeTo ? dayEndIso(rangeTo) : undefined,
-        },
-        setExportProgress
-      );
-      const q = searchQuery.trim().toLowerCase();
-      const rows = all.filter((c) => {
-        if (statusFilter !== "ALL" && c.alert_status !== statusFilter) {
-          return false;
-        }
-        if (!q) return true;
-        return (
-          c.device_id.toLowerCase().includes(q) ||
-          c.coach_number.toLowerCase().includes(q) ||
-          c.train_no.toLowerCase().includes(q) ||
-          c.alert_status.toLowerCase().includes(q)
+      if (dataset === "history") {
+        const all = await fetchHistoryAll(
+          {
+            deviceId: deviceId || undefined,
+            startDate: fromIso,
+            endDate: toIso,
+          },
+          setExportProgress
         );
-      });
-      if (rows.length === 0) {
-        setErrorBanner("No Hot Axle records found for the selected range.");
-        return;
-      }
-      if (format === "csv") {
-        exportHotAxleCsv(rows, "hot-axle-history");
+        const q = searchQuery.trim().toLowerCase();
+        const rows = all.filter((c) => {
+          if (statusFilter !== "ALL" && c.alert_status !== statusFilter) {
+            return false;
+          }
+          if (!q) return true;
+          return (
+            c.device_id.toLowerCase().includes(q) ||
+            c.coach_number.toLowerCase().includes(q) ||
+            c.train_no.toLowerCase().includes(q) ||
+            c.alert_status.toLowerCase().includes(q)
+          );
+        });
+        if (rows.length === 0) {
+          setErrorBanner("No Hot Axle records found for the selected date range.");
+          return;
+        }
+        if (format === "pdf") {
+          exportHotAxleHistoryPdf(rows, {
+            deviceId: deviceId || undefined,
+            fromDate: fromIso,
+            toDate: toIso,
+          });
+        } else if (format === "csv") {
+          exportHotAxleCsv(rows, "hot-axle-history");
+        } else {
+          exportHotAxleExcel(rows, "hot-axle-history");
+        }
       } else {
-        exportHotAxleExcel(rows, "hot-axle-history");
+        if (filteredAlerts.length === 0) {
+          setErrorBanner("No Hot Axle alerts found for the selected date range.");
+          return;
+        }
+        if (format === "pdf") {
+          exportHotAxleAlertsPdf(filteredAlerts, {
+            deviceId: deviceId || undefined,
+            fromDate: fromIso,
+            toDate: toIso,
+          });
+        } else {
+          exportHotAxleAlertsExcel(filteredAlerts, format);
+        }
       }
-      setExportModal(null);
     } catch (err) {
       setErrorBanner(
-        err instanceof Error ? err.message : "Failed to export Hot Axle history."
+        err instanceof Error ? err.message : "Failed to export Hot Axle report."
       );
     } finally {
-      setIsExporting(null);
+      setIsExporting(false);
       setExportProgress(0);
     }
   };
@@ -346,46 +355,52 @@ export function HotAxleReportsSection({
             Hot Axle Temperature &amp; Alert Reports
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Export 8-axle temperature history (custom range for Excel/CSV) or Warning/Critical alerts.
+            Select From &amp; To dates below and export all matching records as PDF, Excel, or CSV.
           </p>
         </div>
 
         <ReportExportBar
-          isExporting={isExporting !== null}
+          isExporting={isExporting}
+          exportProgress={exportProgress}
           datasets={[
-            {
-              value: "history",
-              label: "Hot Axle History",
-              count: filteredHistory.length,
-              supportsDateRangeForSpreadsheet: true,
-            },
-            {
-              value: "alerts",
-              label: "Hot Axle Alerts",
-              count: filteredAlerts.length,
-              supportsDateRangeForSpreadsheet: false,
-            },
+            { value: "history", label: "Hot Axle History" },
+            { value: "alerts", label: "Hot Axle Alerts" },
           ]}
           onExport={(dataset, format) => {
-            if (dataset === "history") {
-              if (format === "pdf") {
-                handlePdfDownload("history");
-              } else {
-                setExportModal(format);
-              }
-            } else {
-              if (format === "pdf") {
-                handlePdfDownload("alerts");
-              } else {
-                exportHotAxleAlertsExcel(filteredAlerts, format);
-              }
-            }
+            const target = dataset === "alerts" ? "alerts" : "history";
+            handleExport(target, format);
           }}
         />
       </section>
 
       {/* Filters */}
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            Quick Range:
+          </span>
+          <button
+            type="button"
+            onClick={() => applyPreset("today")}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => applyPreset("24h")}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            Last 24h
+          </button>
+          <button
+            type="button"
+            onClick={() => applyPreset("7d")}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            Last 7 Days
+          </button>
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <div>
             <label className="mb-1 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
@@ -726,18 +741,6 @@ export function HotAxleReportsSection({
           </div>
         </div>
       </section>
-
-      {exportModal && (
-        <ExportDateRangeModal
-          title={`Export Hot Axle History (${exportModal.toUpperCase()})`}
-          isExporting={isExporting !== null}
-          progress={exportProgress}
-          onClose={() => setExportModal(null)}
-          onExport={(rangeFrom, rangeTo) =>
-            handleRangeHistoryExport(exportModal, rangeFrom, rangeTo)
-          }
-        />
-      )}
     </div>
   );
 }
