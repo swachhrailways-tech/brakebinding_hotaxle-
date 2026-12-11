@@ -93,14 +93,23 @@ type RawPneumaticRow = {
   created_at?: string | null;
 };
 
+const RAW_MAX_PRESSURE = 14.06;
+const CALIBRATED_MAX_PRESSURE = 6.0;
+
+export function calibratePressure(raw: number): number {
+  if (!Number.isFinite(raw) || raw <= 0) return 0;
+  const scaled = (raw / RAW_MAX_PRESSURE) * CALIBRATED_MAX_PRESSURE;
+  return Math.round(Math.min(CALIBRATED_MAX_PRESSURE, scaled) * 100) / 100;
+}
+
 function mapRowToPneumaticReading(
   r: RawPneumaticRow,
   fallbackDeviceId?: string
 ): PneumaticReading {
-  const bp = toNum(r.bp);
-  const fp = toNum(r.fp);
-  const bc = toNum(r.bc);
-  const cr = toNum(r.cr);
+  const bp = calibratePressure(toNum(r.bp));
+  const fp = calibratePressure(toNum(r.fp));
+  const bc = calibratePressure(toNum(r.bc));
+  const cr = calibratePressure(toNum(r.cr));
   const status = String(r.status || "NORMAL");
   const isAlarm =
     status.toUpperCase().includes("ALARM") || status.toUpperCase().includes("BB");
