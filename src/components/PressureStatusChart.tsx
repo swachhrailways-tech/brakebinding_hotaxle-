@@ -174,7 +174,7 @@ export function PressureStatusChart({
                 minTickGap={24}
               />
               <YAxis
-                domain={[0, 8]}
+                domain={[0, 6]}
                 tick={{ fontSize: 11, fill: "#64748B" }}
                 unit=" kg"
                 width={52}

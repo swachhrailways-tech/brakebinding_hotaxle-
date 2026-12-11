@@ -113,7 +113,7 @@ export function BrakingTimelineCard({
                 minTickGap={24}
               />
               <YAxis
-                domain={[0, 4]}
+                domain={[0, 6]}
                 tick={{ fontSize: 10, fill: "#94A3B8" }}
                 unit=" kg"
               />
