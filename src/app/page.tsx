@@ -9,13 +9,29 @@ import {
   getPneumaticStatus,
 } from "@/lib/api";
 import { DIAGNOSTIC_FLAGS_META, TIMEFRAME_OPTIONS } from "@/lib/constants";
+import { evaluateBrakeBindingCondition } from "@/lib/brakeBindingLogic";
 import { useNotifications } from "@/lib/notifications";
 import {
   ActiveFault,
   CoachDevice,
+  CoachOperationalStatus,
+  DataSourceMode,
+  OperationalStatusRecord,
   PneumaticReading,
+  SevenDayBucket,
   TimeframeKey,
 } from "@/types/pneumatic";
+import {
+  buildSevenDayBuckets,
+  computeHistoricalSummary,
+} from "@/lib/sevenDaySummary";
+import {
+  generateSimulationReadings,
+  parseReplayCsv,
+  ReplayDataset,
+} from "@/lib/replayData";
+import { SevenDayAvailabilityCard } from "@/components/SevenDayAvailabilityCard";
+import { HistoricalSummaryCard } from "@/components/HistoricalSummaryCard";
 import { HeaderBar } from "@/components/HeaderBar";
 import { DeviceSelectorBar } from "@/components/DeviceSelectorBar";
 import { HeroStatusBanner } from "@/components/HeroStatusBanner";
@@ -40,9 +56,17 @@ export default function PneumaticDashboardPage() {
   const [readings, setReadings] = useState<PneumaticReading[]>([]);
   const [faults, setFaults] = useState<ActiveFault[]>([]);
 
-  const [timeframe, setTimeframe] = useState<TimeframeKey>("1H");
+  const [timeframe, setTimeframe] = useState<TimeframeKey>("7D");
+  const [dataSource, setDataSource] = useState<DataSourceMode>("ACTUAL");
+  const [replayDataset, setReplayDataset] = useState<ReplayDataset | null>(null);
+  const [operationalStatus, setOperationalStatus] = useState<OperationalStatusRecord>({
+    status: "Disconnected",
+    source: "Operator Status Record",
+    recordedAt: null,
+  });
+  const [selectedBucketIndex, setSelectedBucketIndex] = useState<number | null>(null);
   const [fromDate, setFromDate] = useState<string>(() =>
-    toLocalInputValue(new Date(Date.now() - 60 * 60 * 1000))
+    toLocalInputValue(new Date(Date.now() - 168 * 60 * 60 * 1000))
   );
   const [toDate, setToDate] = useState<string>(() =>
     toLocalInputValue(new Date())
@@ -150,13 +174,92 @@ export default function PneumaticDashboardPage() {
     onRefresh: fetchTelemetry,
   });
 
+  const windowEndMs = useMemo(() => {
+    if (dataSource === "REPLAY" && replayDataset) {
+      return replayDataset.scenarioEndMs;
+    }
+    return Date.now();
+  }, [dataSource, replayDataset]);
+
+  const activeReadings = useMemo(() => {
+    if (dataSource === "REPLAY") {
+      if (!replayDataset || !selectedDeviceId) return [];
+      const devReadings = replayDataset.readingsByDevice[selectedDeviceId] || [];
+      const tfMeta = TIMEFRAME_OPTIONS.find((t) => t.key === timeframe);
+      const startMs =
+        timeframe === "CUSTOM" && fromDate
+          ? new Date(fromDate).getTime()
+          : windowEndMs - (tfMeta?.minutes ?? 7 * 1440) * 60 * 1000;
+      const endMs =
+        timeframe === "CUSTOM" && toDate
+          ? new Date(toDate).getTime()
+          : windowEndMs;
+      return devReadings.filter((r) => {
+        const t = new Date(r.timestamp).getTime();
+        return t >= startMs && t <= endMs;
+      });
+    }
+    if (dataSource === "SIMULATION") {
+      const dev = coaches.find((c) => c.deviceId === selectedDeviceId) || coaches[0];
+      if (!dev) return [];
+      return generateSimulationReadings(dev, windowEndMs);
+    }
+    return readings;
+  }, [dataSource, replayDataset, selectedDeviceId, timeframe, fromDate, toDate, windowEndMs, coaches, readings]);
+
+  const sevenDayBuckets = useMemo(() => {
+    const baseReadings =
+      dataSource === "REPLAY" && replayDataset && selectedDeviceId
+        ? replayDataset.readingsByDevice[selectedDeviceId] || []
+        : activeReadings;
+    return buildSevenDayBuckets(baseReadings, windowEndMs);
+  }, [dataSource, replayDataset, selectedDeviceId, activeReadings, windowEndMs]);
+
+  const historicalSummary = useMemo(
+    () => computeHistoricalSummary(activeReadings),
+    [activeReadings]
+  );
+
+  const handleSelectBucket = useCallback((bucket: SevenDayBucket) => {
+    setSelectedBucketIndex(bucket.dayIndex);
+    setFromDate(toLocalInputValue(new Date(bucket.startIso)));
+    setToDate(toLocalInputValue(new Date(bucket.endIso)));
+    setTimeframe("CUSTOM");
+  }, []);
+
+  const handleReplayFileUpload = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const parsed = parseReplayCsv(text);
+      setReplayDataset(parsed);
+      setDataSource("REPLAY");
+      if (parsed.coaches.length > 0) {
+        setCoaches(parsed.coaches);
+        setSelectedDeviceId(parsed.coaches[0].deviceId);
+      }
+    },
+    []
+  );
+
   const latestReading = useMemo(() => {
-    if (readings.length === 0) return null;
-    return [...readings].sort(
+    if (activeReadings.length === 0) return null;
+    const sorted = [...activeReadings].sort(
       (a, b) =>
         new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    )[0];
-  }, [readings]);
+    );
+    const rawLatest = sorted[0];
+    const evaluation = evaluateBrakeBindingCondition(sorted, windowEndMs);
+    if (evaluation.isOffline) {
+      return null;
+    }
+    return {
+      ...rawLatest,
+      status: evaluation.state,
+      flags: evaluation.flags,
+    };
+  }, [activeReadings, windowEndMs]);
 
   // Notify when a diagnostic flag newly activates (not on every poll while it stays active)
   const { addNotification } = useNotifications();
@@ -211,9 +314,75 @@ export default function PneumaticDashboardPage() {
           isLoading={isLoadingCoaches}
         />
 
+        {/* Data Source & Coach Operational Status Bar */}
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold tracking-wide text-slate-600 uppercase">
+              Data Source:
+            </span>
+            {(["ACTUAL", "REPLAY", "SIMULATION"] as DataSourceMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => {
+                  setDataSource(mode);
+                  setSelectedBucketIndex(null);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  dataSource === mode
+                    ? "bg-[#0F2A5C] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                {mode === "ACTUAL"
+                  ? "Actual Telemetry"
+                  : mode === "REPLAY"
+                  ? "Historical Replay"
+                  : "Simulation"}
+              </button>
+            ))}
+            {dataSource === "REPLAY" && (
+              <label className="cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                Load RTABMS_seven_day_replay.csv
+                <input
+                  type="file"
+                  accept=".csv"
+                  onChange={handleReplayFileUpload}
+                  className="hidden"
+                />
+              </label>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold tracking-wide text-slate-600 uppercase">
+              Coach Operational Status:
+            </span>
+            <select
+              value={operationalStatus.status}
+              onChange={(e) =>
+                setOperationalStatus({
+                  status: e.target.value as CoachOperationalStatus,
+                  source: "Operator Status Record",
+                  recordedAt: new Date().toISOString(),
+                })
+              }
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
+            >
+              <option value="In operation">In operation</option>
+              <option value="Disconnected">Disconnected</option>
+              <option value="Under maintenance">Under maintenance</option>
+              <option value="Out of service">Out of service</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+          </div>
+        </section>
+
         {/* Hero Status Banner */}
         <HeroStatusBanner
           latestReading={latestReading}
+          operationalStatus={operationalStatus}
+          dataSource={dataSource}
           isLoading={isLoadingData}
         />
 
@@ -223,19 +392,46 @@ export default function PneumaticDashboardPage() {
           isLoading={isLoadingData}
         />
 
-        {/* Interactive Multi-Line Pressure Status Chart */}
-        <PressureStatusChart
-          readings={readings}
-          timeframe={timeframe}
-          onTimeframeChange={setTimeframe}
-          fromDate={fromDate}
-          toDate={toDate}
-          onCustomDateChange={(f, t) => {
-            setFromDate(f);
-            setToDate(t);
-          }}
-          isLoading={isLoadingData}
+        {/* Seven-Day Telemetry Availability */}
+        <SevenDayAvailabilityCard
+          buckets={sevenDayBuckets}
+          selectedBucketIndex={selectedBucketIndex}
+          onSelectBucket={handleSelectBucket}
         />
+
+        {/* Interactive Multi-Line Pressure Status Chart */}
+        {activeReadings.length === 0 && !isLoadingData ? (
+          <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-2xs">
+            <p className="text-sm font-semibold text-slate-700">
+              No telemetry available for the selected period.
+            </p>
+            {operationalStatus.status === "Disconnected" && (
+              <p className="mt-1 text-xs font-medium text-slate-500">
+                Coach disconnected — reported operational status.
+              </p>
+            )}
+          </section>
+        ) : (
+          <PressureStatusChart
+            readings={activeReadings}
+            timeframe={timeframe}
+            onTimeframeChange={(tf) => {
+              setSelectedBucketIndex(null);
+              setTimeframe(tf);
+            }}
+            fromDate={fromDate}
+            toDate={toDate}
+            onCustomDateChange={(f, t) => {
+              setSelectedBucketIndex(null);
+              setFromDate(f);
+              setToDate(t);
+            }}
+            isLoading={isLoadingData}
+          />
+        )}
+
+        {/* Seven-Day Historical Analytical Summary */}
+        <HistoricalSummaryCard summary={historicalSummary} />
 
         {/* 5 Diagnostic Flag Cards */}
         <DiagnosticFlagsGrid

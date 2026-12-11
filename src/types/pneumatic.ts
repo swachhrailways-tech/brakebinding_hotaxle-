@@ -52,7 +52,8 @@ export interface PneumaticReading {
   coachNo: string;
   coachType?: string;
   location: string;
-  timestamp: string; // ISO string
+  timestamp: string; // ISO string (replay timestamp in replay mode)
+  originalTimestamp?: string; // Preserved original measurement timestamp
   bp: number;
   fp: number;
   bc: number;
@@ -63,6 +64,42 @@ export interface PneumaticReading {
   duration?: string | null;
   brakeFault?: string | null;
   flags: DiagnosticFlags;
+}
+
+export type DataSourceMode = "ACTUAL" | "REPLAY" | "SIMULATION";
+
+export type CoachOperationalStatus =
+  | "In operation"
+  | "Disconnected"
+  | "Under maintenance"
+  | "Out of service"
+  | "Unknown";
+
+export interface OperationalStatusRecord {
+  status: CoachOperationalStatus;
+  source: string;
+  recordedAt: string | null;
+}
+
+export interface SevenDayBucket {
+  dayIndex: number;
+  dateLabel: string;
+  intervalLabel: string;
+  startIso: string;
+  endIso: string;
+  readingCount: number;
+  hasData: boolean;
+}
+
+export interface HistoricalSummary {
+  totalReadings: number;
+  brakeBindingFlagged: number;
+  dvBcDefectFlagged: number;
+  emergencyBrakeFlagged: number;
+  maxBp: number | null;
+  maxFp: number | null;
+  maxCr: number | null;
+  maxBc: number | null;
 }
 
 export interface ActiveFault {
@@ -77,4 +114,4 @@ export interface ActiveFault {
   severity?: "ALARM" | "WARNING" | "DETECTED";
 }
 
-export type TimeframeKey = "1M" | "15M" | "1H" | "24H" | "CUSTOM";
+export type TimeframeKey = "7D" | "24H" | "1H" | "15M" | "1M" | "CUSTOM";

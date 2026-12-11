@@ -3,15 +3,24 @@
 import React from "react";
 import { Clock, Timer, Radio } from "lucide-react";
 import { formatIST, getStatusStyle } from "@/lib/constants";
-import { PneumaticReading } from "@/types/pneumatic";
+import {
+  CoachOperationalStatus,
+  DataSourceMode,
+  OperationalStatusRecord,
+  PneumaticReading,
+} from "@/types/pneumatic";
 
 interface HeroStatusBannerProps {
   latestReading: PneumaticReading | null;
+  operationalStatus?: OperationalStatusRecord;
+  dataSource?: DataSourceMode;
   isLoading?: boolean;
 }
 
 export function HeroStatusBanner({
   latestReading,
+  operationalStatus,
+  dataSource = "ACTUAL",
   isLoading = false,
 }: HeroStatusBannerProps) {
   if (isLoading && !latestReading) {
@@ -20,8 +29,11 @@ export function HeroStatusBanner({
     );
   }
 
-  const statusText = latestReading?.status || "SENSOR OFFLINE";
-  const style = getStatusStyle(statusText);
+  const isDisconnected = operationalStatus?.status === "Disconnected";
+  const statusText = latestReading
+    ? latestReading.status || "Normal"
+    : "Not evaluated";
+  const style = getStatusStyle(latestReading ? statusText : "SENSOR OFFLINE");
 
   return (
     <section
@@ -32,9 +44,19 @@ export function HeroStatusBanner({
 
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-widest text-white/85 uppercase">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-widest text-white/85 uppercase">
             <Radio className="h-3.5 w-3.5 animate-pulse" />
             Live Pneumatic Brake Status
+            {dataSource === "REPLAY" && (
+              <span className="rounded bg-white/20 px-2 py-0.5 text-[10px]">
+                Historical Replay
+              </span>
+            )}
+            {dataSource === "SIMULATION" && (
+              <span className="rounded bg-amber-400/30 px-2 py-0.5 text-[10px]">
+                Simulation
+              </span>
+            )}
           </div>
           <div className="mt-1.5 flex items-center gap-3">
             <span className={`h-3 w-3 rounded-full ${style.dotColor} ring-4 ring-white/25`} />
@@ -42,6 +64,14 @@ export function HeroStatusBanner({
               {statusText.toUpperCase()}
             </h2>
           </div>
+          {isDisconnected && (
+            <p className="mt-1.5 text-xs font-semibold text-amber-200">
+              Coach disconnected — out of operation
+              {operationalStatus?.recordedAt
+                ? ` (Recorded: ${formatIST(operationalStatus.recordedAt)})`
+                : ""}
+            </p>
+          )}
           {latestReading?.brakeFault &&
             latestReading.brakeFault !== "NONE" &&
             latestReading.brakeFault !== "OK" && (

@@ -30,7 +30,7 @@ export function GaugesGrid({
   return (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {GAUGE_CONFIGS.map((cfg) => {
-        const val = latestReading ? latestReading[cfg.key] : 0;
+        const val = latestReading ? latestReading[cfg.key] : null;
         return (
           <PressureGauge
             key={cfg.key}

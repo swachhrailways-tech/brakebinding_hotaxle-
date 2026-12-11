@@ -5,7 +5,7 @@ import React from "react";
 interface PressureGaugeProps {
   label: string;
   shortLabel: string;
-  value: number;
+  value: number | null;
   maxValue: number;
   standardValue: number;
   standardText: string;
@@ -22,7 +22,9 @@ export function PressureGauge({
   standardText,
   color,
 }: PressureGaugeProps) {
-  const clamped = Math.max(0, Math.min(value, maxValue));
+  const isUnavailable = value === null || Number.isNaN(value);
+  const numericVal = isUnavailable ? 0 : value;
+  const clamped = Math.max(0, Math.min(numericVal, maxValue));
   const pct = clamped / maxValue;
   const stdPct = Math.max(0, Math.min(standardValue / maxValue, 1));
 
@@ -122,16 +124,18 @@ export function PressureGauge({
 
         <div className="-mt-2 text-center">
           <span className="font-[family-name:var(--font-poppins)] text-2xl font-bold text-slate-900">
-            {value.toFixed(2)}
+            {isUnavailable ? "—" : value.toFixed(2)}
           </span>
-          <span className="ml-1 text-xs font-medium text-slate-500">
-            kg/cm²
-          </span>
+          {!isUnavailable && (
+            <span className="ml-1 text-xs font-medium text-slate-500">
+              kg/cm²
+            </span>
+          )}
         </div>
       </div>
 
       <div className="mt-1 border-t border-slate-100 pt-2 text-center text-[11px] font-medium text-slate-500">
-        {standardText}
+        {isUnavailable ? "Current pressure unavailable" : standardText}
       </div>
     </div>
   );

@@ -84,11 +84,12 @@ export const DIAGNOSTIC_FLAGS_META = [
 ];
 
 export const TIMEFRAME_OPTIONS: { key: TimeframeKey; label: string; minutes?: number; limit: number }[] = [
-  { key: "1M", label: "1M", minutes: 1, limit: 120 },
-  { key: "15M", label: "15M", minutes: 15, limit: 300 },
+  { key: "7D", label: "Last 7 Days", minutes: 7 * 1440, limit: 5000 },
+  { key: "24H", label: "Last 24 Hours", minutes: 1440, limit: 1500 },
   { key: "1H", label: "1H", minutes: 60, limit: 600 },
-  { key: "24H", label: "24H", minutes: 1440, limit: 1500 },
-  { key: "CUSTOM", label: "Custom Date Range", limit: 2000 },
+  { key: "15M", label: "15M", minutes: 15, limit: 300 },
+  { key: "1M", label: "1M", minutes: 1, limit: 120 },
+  { key: "CUSTOM", label: "Custom Range", limit: 5000 },
 ];
 
 export interface StatusStyle {
