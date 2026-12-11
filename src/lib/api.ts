@@ -51,7 +51,7 @@ export async function getCoachesByLocation(): Promise<CoachDevice[]> {
     seen.set(devId, {
       deviceId: devId,
       coachNo: String(row.coach_id || "COACH-01"),
-      trainNo: "TEST-TRAIN-01",
+      trainNo: "12985",
       location: "Jaipur",
       divisionName: "Jaipur",
       coachType: "LHB",
@@ -63,7 +63,7 @@ export async function getCoachesByLocation(): Promise<CoachDevice[]> {
       {
         deviceId: "RAIL-MONITOR-001",
         coachNo: "COACH-01",
-        trainNo: "TEST-TRAIN-01",
+        trainNo: "12985",
         location: "Jaipur",
         divisionName: "Jaipur",
         coachType: "LHB",
@@ -126,7 +126,7 @@ function mapRowToPneumaticReading(
   return {
     id: r.id,
     deviceId: String(r.device_id ?? fallbackDeviceId ?? "RAIL-MONITOR-001"),
-    trainNo: "TEST-TRAIN-01",
+    trainNo: "12985",
     coachNo: String(r.coach_id ?? "COACH-01"),
     coachType: "LHB",
     location: "Jaipur",
