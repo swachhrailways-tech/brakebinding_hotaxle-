@@ -52,8 +52,8 @@ export async function getCoachesByLocation(): Promise<CoachDevice[]> {
       deviceId: devId,
       coachNo: String(row.coach_id || "COACH-01"),
       trainNo: "TEST-TRAIN-01",
-      location: "Ahmedabad",
-      divisionName: "Ahmedabad",
+      location: "Jaipur",
+      divisionName: "Jaipur",
       coachType: "LHB",
     });
   }
@@ -64,8 +64,8 @@ export async function getCoachesByLocation(): Promise<CoachDevice[]> {
         deviceId: "RAIL-MONITOR-001",
         coachNo: "COACH-01",
         trainNo: "TEST-TRAIN-01",
-        location: "Ahmedabad",
-        divisionName: "Ahmedabad",
+        location: "Jaipur",
+        divisionName: "Jaipur",
         coachType: "LHB",
       },
     ];
@@ -120,7 +120,7 @@ function mapRowToPneumaticReading(
     trainNo: "TEST-TRAIN-01",
     coachNo: String(r.coach_id ?? "COACH-01"),
     coachType: "LHB",
-    location: "Ahmedabad",
+    location: "Jaipur",
     timestamp: String(r.created_at ?? new Date().toISOString()),
     bp,
     fp,
